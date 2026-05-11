@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MóvelRota — Sistema de Gestão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ── TEMA ── */
+[data-theme="dark"]{
+  --bg:#0f1117;--bg-card:#1a1d27;--bg-card2:#20232f;--bg-sidebar:#13161f;
+  --border:#2a2d3d;--border-light:#323548;
+  --text:#e8eaf0;--text-secondary:#8b8fa8;--text-muted:#555873;
+  --shadow:0 2px 16px rgba(0,0,0,.4);
+}
+[data-theme="light"]{
+  --bg:#f0f2f8;--bg-card:#ffffff;--bg-card2:#f5f6fa;--bg-sidebar:#1a1d27;
+  --border:#dde1ef;--border-light:#c8cde0;
+  --text:#1a1d2e;--text-secondary:#5a6080;--text-muted:#9099b8;
+  --shadow:0 2px 16px rgba(0,0,0,.10);
+}
+:root{
+  --accent:#4f7df0;--accent-hover:#3a6be0;--accent-soft:rgba(79,125,240,.12);
+  --green:#34d399;--green-soft:rgba(52,211,153,.12);--green-bg:#0d2b1f;
+  --amber:#f59e0b;--amber-soft:rgba(245,158,11,.13);
+  --red:#f87171;--red-soft:rgba(248,113,113,.12);--red-bg:#2b0d0d;
+  --teal:#22d3ee;--teal-soft:rgba(34,211,238,.12);
+  --purple:#a78bfa;--purple-soft:rgba(167,139,250,.12);
+  --orange:#fb923c;--orange-soft:rgba(251,146,60,.12);
+  --sidebar-width:240px;--topbar-h:60px;
+  --radius:10px;--radius-sm:6px;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;display:flex;font-size:14px;line-height:1.5;overflow-x:hidden;transition:background .25s,color .25s}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:99px}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar-width);min-height:100vh;background:var(--bg-sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:100;transition:transform .25s ease,background .25s}
+[data-theme="light"] .sidebar{background:#1a1d27;border-right-color:#111320}
+.sidebar-brand{display:flex;align-items:center;gap:10px;padding:20px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+.brand-icon{width:36px;height:36px;background:var(--accent);border-radius:var(--radius-sm);display:grid;place-items:center;color:#fff;flex-shrink:0}
+.brand-name{font-size:16px;font-weight:700;letter-spacing:-.3px;color:#e8eaf0}
+.sidebar-nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.nav-item{width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border:none;background:transparent;color:rgba(255,255,255,.5);border-radius:var(--radius-sm);cursor:pointer;font-family:var(--font);font-size:13.5px;font-weight:500;text-align:left;transition:all .15s}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-item.active{background:var(--accent-soft);color:var(--accent)}
+.nav-item svg{flex-shrink:0}
+.sidebar-footer{padding:10px 10px 16px;display:flex;flex-direction:column;gap:6px}
+[data-theme="light"] .sidebar-footer .btn-global-search{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:rgba(255,255,255,.6)}
+[data-theme="light"] .sidebar-footer .btn-global-search:hover{color:#fff;border-color:var(--accent)}
+.btn-global-search{width:100%;display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-sm);color:rgba(255,255,255,.5);cursor:pointer;font-family:var(--font);font-size:13px;font-weight:500;transition:all .15s}
+.btn-global-search:hover{border-color:var(--accent);color:var(--accent)}
+.btn-theme{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-sm);color:rgba(255,255,255,.5);cursor:pointer;font-family:var(--font);font-size:13px;font-weight:500;transition:all .15s}
+.btn-theme:hover{border-color:var(--amber);color:var(--amber)}
+.theme-toggle-track{width:34px;height:18px;background:rgba(255,255,255,.15);border-radius:99px;position:relative;transition:background .2s;flex-shrink:0}
+.theme-toggle-track.on{background:var(--amber)}
+.theme-toggle-knob{width:14px;height:14px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;transition:left .2s}
+.theme-toggle-track.on .theme-toggle-knob{left:18px}
+
+/* MAIN */
+.main-content{margin-left:var(--sidebar-width);flex:1;min-height:100vh;display:flex;flex-direction:column}
+.topbar{height:var(--topbar-h);background:var(--bg-card);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;padding:0 24px;position:sticky;top:0;z-index:50;transition:background .25s,border-color .25s}
+.topbar-menu-btn{display:none;background:none;border:none;color:var(--text-secondary);cursor:pointer;padding:4px}
+.topbar-title{font-size:15px;font-weight:600;flex:1}
+.topbar-actions{display:flex;gap:10px}
+.tab-content{display:none;padding:28px;flex-direction:column;gap:20px;animation:fadeIn .2s ease}
+.tab-content.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.page-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.page-title{font-size:22px;font-weight:700;letter-spacing:-.5px}
+.page-header-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;transition:background .25s,border-color .25s}
+.filter-input,.filter-select{background:var(--bg-card2);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:7px 12px;font-family:var(--font);font-size:13.5px;outline:none;flex:1;min-width:130px;transition:border-color .15s,background .25s}
+.filter-input:focus,.filter-select:focus{border-color:var(--accent)}
+.filter-select option{background:var(--bg-card2);color:var(--text)}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;transition:background .25s,border-color .25s}
+
+/* BUTTONS */
+.btn-primary{background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);padding:8px 18px;font-family:var(--font);font-size:13.5px;font-weight:600;cursor:pointer;transition:background .15s,transform .1s;white-space:nowrap}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-primary:active{transform:scale(.97)}
+.btn-secondary{background:var(--bg-card2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 16px;font-family:var(--font);font-size:13.5px;font-weight:500;cursor:pointer;transition:border-color .15s;white-space:nowrap}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn-export{display:flex;align-items:center;gap:6px;background:var(--green-soft);color:var(--green);border:1px solid rgba(52,211,153,.25);border-radius:var(--radius-sm);padding:7px 14px;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-export:hover{background:var(--green-bg)}
+.btn-icon{background:var(--bg-card2);border:1px solid var(--border);color:var(--text);width:32px;height:32px;border-radius:var(--radius-sm);display:grid;place-items:center;cursor:pointer;font-size:18px;line-height:1;transition:all .15s}
+.btn-icon:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:4px 10px;font-size:12px;border-radius:4px;border:none;cursor:pointer;font-family:var(--font);font-weight:500}
+.btn-edit{background:var(--accent-soft);color:var(--accent)}
+.btn-del{background:var(--red-soft);color:var(--red)}
+.btn-warn{background:var(--orange-soft);color:var(--orange)}
+
+/* TABLE */
+.table-wrapper{overflow-x:auto}
+.data-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.data-table th{text-align:left;padding:10px 14px;color:var(--text-secondary);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+.data-table th:hover{color:var(--text)}
+.data-table td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+.data-table tbody tr:hover{background:var(--bg-card2)}
+.data-table tbody tr:last-child td{border-bottom:none}
+.data-table tbody tr.row-forca{background:rgba(251,146,60,.06)}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;letter-spacing:.3px}
+.badge-green{background:var(--green-soft);color:var(--green)}
+.badge-amber{background:var(--amber-soft);color:var(--amber)}
+.badge-red{background:var(--red-soft);color:var(--red)}
+.badge-blue{background:var(--accent-soft);color:var(--accent)}
+.badge-gray{background:rgba(139,143,168,.12);color:var(--text-secondary)}
+.badge-purple{background:var(--purple-soft);color:var(--purple)}
+.badge-orange{background:var(--orange-soft);color:var(--orange)}
+.action-btns{display:flex;gap:6px;flex-wrap:nowrap}
+
+/* MODALS */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;width:100%;max-width:640px;max-height:90vh;display:flex;flex-direction:column;box-shadow:var(--shadow);animation:modalIn .2s ease;transition:background .25s}
+@keyframes modalIn{from{opacity:0;transform:scale(.95) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 16px;border-bottom:1px solid var(--border)}
+.modal-header h2{font-size:16px;font-weight:700;letter-spacing:-.3px}
+.modal-close{background:none;border:none;color:var(--text-secondary);font-size:22px;cursor:pointer;line-height:1;transition:color .15s}
+.modal-close:hover{color:var(--red)}
+.modal-body{padding:20px 22px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:12.5px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.4px}
+.form-control{background:var(--bg-card2);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:8px 12px;font-family:var(--font);font-size:14px;outline:none;width:100%;transition:border-color .15s,background .25s}
+.form-control:focus{border-color:var(--accent)}
+.form-control option{background:var(--bg-card2);color:var(--text)}
+
+/* ── SELETOR DE PRODUTOS COM QUANTIDADE ── */
+.produto-qty-grid{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;background:var(--bg-card2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px}
+.produto-qty-row{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:var(--radius-sm);border:1px solid transparent;transition:all .15s}
+.produto-qty-row:hover{background:var(--bg-card);border-color:var(--border)}
+.produto-qty-row.selected{background:var(--accent-soft);border-color:rgba(79,125,240,.3)}
+.pqr-name{flex:1;font-size:13px;font-weight:500}
+.pqr-tempo{font-size:11.5px;color:var(--text-secondary);white-space:nowrap}
+.pqr-qty-wrap{display:flex;align-items:center;gap:0;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden}
+.pqr-btn{width:26px;height:26px;border:none;background:var(--bg-card);color:var(--text);cursor:pointer;font-size:16px;font-weight:700;display:grid;place-items:center;transition:background .12s}
+.pqr-btn:hover{background:var(--accent-soft);color:var(--accent)}
+.pqr-qty-val{width:28px;text-align:center;font-size:13px;font-weight:700;font-family:var(--mono);background:transparent;color:var(--text)}
+
+/* ── FORÇAR ENTREGA ── */
+.forca-entrega-check{display:flex;align-items:flex-start;gap:10px;background:var(--orange-soft);border:1px solid rgba(251,146,60,.3);border-radius:var(--radius-sm);padding:12px 14px;cursor:pointer}
+.forca-entrega-check input{accent-color:var(--orange);margin-top:2px;width:15px;height:15px;flex-shrink:0}
+.forca-entrega-check .fe-label{font-size:13px;font-weight:600;color:var(--orange)}
+.forca-entrega-check .fe-sub{font-size:12px;color:var(--text-secondary);margin-top:2px}
+
+/* Sugestões de data */
+.date-suggestion-wrap{display:flex;flex-wrap:wrap;gap:8px}
+.date-chip{padding:8px 14px;border-radius:var(--radius-sm);background:var(--bg-card2);border:1px solid var(--border);cursor:pointer;transition:all .15s}
+.date-chip.selected{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+
+/* Checkbox group */
+.checkbox-group{display:flex;gap:12px;flex-wrap:wrap}
+.checkbox-label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+.checkbox-label input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+.indisponi-tag{display:inline-flex;align-items:center;gap:6px;background:var(--red-soft);color:var(--red);border-radius:99px;padding:4px 10px;font-size:12px;margin:3px;font-family:var(--mono)}
+.indisponi-tag button{background:none;border:none;color:var(--red);cursor:pointer;font-size:15px;line-height:1;padding:0}
+
+/* ── CALENDÁRIO ── */
+.calendar-container{padding:16px}
+.calendar-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.cal-month-label{font-size:15px;font-weight:700;letter-spacing:-.3px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-header-cell{text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);padding:6px 0}
+.cal-day{display:flex;flex-direction:column;align-items:center;padding:5px 3px;border-radius:var(--radius-sm);cursor:pointer;border:1px solid transparent;transition:all .15s;min-height:52px}
+.cal-day:hover:not(.cal-blocked){border-color:var(--accent);background:var(--accent-soft)}
+.cal-day.cal-today{border-color:var(--accent)}
+.cal-day.cal-selected{border-color:var(--accent);background:var(--accent-soft)}
+.cal-day-num{font-size:12px;font-weight:700;font-family:var(--mono);margin-bottom:2px}
+.cal-day-slots{width:100%;display:flex;flex-direction:column;gap:2px}
+.cal-slot{width:100%;font-size:8px;font-weight:700;text-align:center;border-radius:2px;padding:1px 2px;letter-spacing:.2px}
+.cal-slot-manha{background:rgba(79,125,240,.2);color:var(--accent)}
+.cal-slot-tarde{background:rgba(245,158,11,.2);color:var(--amber)}
+.cal-slot-full{background:rgba(248,113,113,.2);color:var(--red)}
+.cal-slot-forca{background:rgba(251,146,60,.25);color:var(--orange)}
+.cal-day.cal-blocked{background:var(--red-bg);border-color:rgba(248,113,113,.25)}
+.cal-day.cal-blocked .cal-day-num{color:var(--red)}
+.cal-empty{pointer-events:none}
+.cal-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.cal-legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-secondary)}
+.cal-legend-dot{width:10px;height:10px;border-radius:2px}
+
+/* ── PAINEL DE CAMINHONEIROS (abaixo do calendário) ── */
+.agenda-drivers-panel{margin-top:6px}
+.drivers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:12px}
+.driver-card{border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;background:var(--bg-card);transition:border-color .15s}
+.driver-card:hover{border-color:var(--border-light)}
+.driver-card-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-card2);border-bottom:1px solid var(--border)}
+.driver-card-name{font-weight:700;font-size:14px}
+.driver-card-sub{font-size:11px;color:var(--text-secondary);margin-top:2px}
+.driver-card-body{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.driver-turn{display:flex;flex-direction:column;gap:4px}
+.driver-turn-label{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.lbl-m{color:var(--accent)}
+.lbl-t{color:var(--amber)}
+.turn-bar-wrap{background:var(--bg-card2);border-radius:99px;height:6px;overflow:hidden;border:1px solid var(--border)}
+.turn-bar-fill{height:100%;border-radius:99px;transition:width .35s ease}
+.fill-green{background:var(--green)}
+.fill-amber{background:var(--amber)}
+.fill-red{background:var(--red)}
+.driver-deliveries{display:flex;flex-direction:column;gap:3px;margin-top:2px}
+.dd-pill{display:flex;align-items:center;justify-content:space-between;background:var(--bg-card2);border:1px solid var(--border);border-radius:4px;padding:5px 9px;font-size:12px}
+.dd-pill.pill-forca{border-color:rgba(251,146,60,.4);background:rgba(251,146,60,.06)}
+.dd-name{font-weight:600}
+.dd-sub{font-size:11px;color:var(--text-secondary)}
+.dd-overflow{font-size:10px;font-style:italic;color:var(--orange);padding:2px 0}
+.no-delivery{font-size:12px;color:var(--text-muted);padding:2px 0}
+
+/* turnos tag */
+.turno-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700}
+.turno-dia-todo{background:var(--green-soft);color:var(--green)}
+.turno-manha{background:var(--accent-soft);color:var(--accent)}
+.turno-tarde{background:var(--amber-soft);color:var(--amber)}
+
+/* DASHBOARD */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}
+.kpi-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;display:flex;align-items:center;gap:14px;transition:border-color .15s,background .25s}
+.kpi-card:hover{border-color:var(--border-light)}
+.kpi-icon{width:44px;height:44px;border-radius:var(--radius-sm);display:grid;place-items:center;flex-shrink:0}
+.kpi-blue{background:var(--accent-soft);color:var(--accent)}
+.kpi-green{background:var(--green-soft);color:var(--green)}
+.kpi-amber{background:var(--amber-soft);color:var(--amber)}
+.kpi-red{background:var(--red-soft);color:var(--red)}
+.kpi-teal{background:var(--teal-soft);color:var(--teal)}
+.kpi-info{display:flex;flex-direction:column;gap:2px}
+.kpi-label{font-size:11.5px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.4px}
+.kpi-value{font-size:26px;font-weight:700;font-family:var(--mono);letter-spacing:-1px;line-height:1}
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.chart-card{padding:18px}
+.chart-title{font-size:13px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:16px}
+.chart-wrap{position:relative;height:200px}
+.dash-bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.agenda-week-item{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.agenda-week-item:last-child{border-bottom:none}
+.prox-entrega-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.prox-entrega-item:last-child{border-bottom:none}
+.prox-avatar{width:34px;height:34px;border-radius:var(--radius-sm);background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:13px;font-weight:700;flex-shrink:0}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 20px;font-size:13.5px;font-weight:500;box-shadow:var(--shadow);transform:translateY(20px);opacity:0;transition:all .3s ease;z-index:999;max-width:360px;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{border-color:var(--green);color:var(--green)}
+.toast.error{border-color:var(--red);color:var(--red)}
+.toast.info{border-color:var(--accent);color:var(--accent)}
+.toast.warn{border-color:var(--orange);color:var(--orange)}
+
+/* MISC */
+.search-result-group{margin-bottom:14px}
+.search-result-group-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);margin-bottom:6px}
+.search-result-item{padding:9px 12px;border-radius:var(--radius-sm);background:var(--bg-card2);border:1px solid var(--border);margin-bottom:5px;font-size:13.5px;cursor:pointer;transition:border-color .15s}
+.search-result-item:hover{border-color:var(--accent)}
+.empty-state{text-align:center;color:var(--text-muted);padding:28px 0;font-size:13.5px}
+.grupo-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;background:var(--purple-soft);color:var(--purple)}
+.text-mono{font-family:var(--mono)}
+.text-sm{font-size:12px}
+.text-muted{color:var(--text-secondary)}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99}
+.sidebar-overlay.open{display:block}
+.divider{height:1px;background:var(--border);margin:4px 0}
+
+/* INFO BOX */
+.info-box{border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;font-weight:500}
+.info-box-green{background:var(--green-soft);border:1px solid rgba(52,211,153,.25);color:var(--green)}
+.info-box-orange{background:var(--orange-soft);border:1px solid rgba(251,146,60,.3);color:var(--orange)}
+
+@media(max-width:900px){.dash-bottom-grid{grid-template-columns:1fr}}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main-content{margin-left:0}
+  .topbar-menu-btn{display:block}
+  .tab-content{padding:14px}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .charts-grid{grid-template-columns:1fr}
+  .page-header{flex-direction:column;align-items:flex-start}
+  .drivers-grid{grid-template-columns:1fr}
+}
+@media(max-width:480px){.kpi-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+    </div>
+    <span class="brand-name">MóvelRota</span>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" data-tab="vendas">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <span>Cadastro de Vendas</span>
+    </button>
+    <button class="nav-item" data-tab="agenda">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Agenda de Entregas</span>
+    </button>
+    <button class="nav-item" data-tab="produtos">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+      <span>Produtos</span>
+    </button>
+    <button class="nav-item" data-tab="cidades">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Cidades</span>
+    </button>
+    <button class="nav-item" data-tab="bairros">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span>Bairros</span>
+    </button>
+    <button class="nav-item" data-tab="caminhoneiros">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      <span>Caminhoneiros</span>
+    </button>
+    <button class="nav-item" data-tab="dashboard">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>Dashboard</span>
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn-global-search" id="btnGlobalSearch">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Busca Global
+    </button>
+    <button class="btn-theme" id="btnTheme">
+      <span id="themeLabel">☀️ Tema Claro</span>
+      <div class="theme-toggle-track" id="themeTrack"><div class="theme-toggle-knob"></div></div>
+    </button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main-content">
+  <header class="topbar">
+    <button class="topbar-menu-btn" id="sidebarToggle">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="topbar-title" id="topbarTitle">Cadastro de Vendas</div>
+    <div class="topbar-actions">
+      <button class="btn-export" id="btnExport">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Exportar CSV
+      </button>
+    </div>
+  </header>
+
+  <!-- TAB: VENDAS -->
+  <section class="tab-content active" id="tab-vendas">
+    <div class="page-header">
+      <h1 class="page-title">Cadastro de Vendas</h1>
+      <button class="btn-primary" id="btnNovaVenda">+ Nova Venda</button>
+    </div>
+    <div class="filter-bar">
+      <input type="text" class="filter-input" id="vendaSearch" placeholder="Buscar por cliente, cidade, bairro…"/>
+      <select class="filter-select" id="vendaFiltroStatus">
+        <option value="">Todos os status</option>
+        <option value="pendente">Pendente</option>
+        <option value="agendado">Agendado</option>
+        <option value="concluido">Concluído</option>
+      </select>
+      <select class="filter-select" id="vendaFiltroPeriodo">
+        <option value="">Todos os turnos</option>
+        <option value="manha">Manhã</option>
+        <option value="tarde">Tarde</option>
+      </select>
+      <input type="date" class="filter-input" id="vendaFiltroData" style="max-width:180px"/>
+      <select class="filter-select" id="vendaFiltroCidade"></select>
+    </div>
+    <div class="card">
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Cliente</th><th>Cidade / Bairro</th><th>Produtos</th>
+              <th>Turno</th><th>Caminhoneiro</th><th>Data</th><th>Status</th><th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="vendaTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: AGENDA -->
+  <section class="tab-content" id="tab-agenda">
+    <div class="page-header">
+      <h1 class="page-title">Agenda de Entregas</h1>
+      <div class="page-header-actions">
+        <button class="btn-secondary" id="btnFeriado">+ Feriado</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <input type="text" class="filter-input" id="agendaSearchCidade" placeholder="Filtrar por cidade…"/>
+      <select class="filter-select" id="agendaFiltroCaminhoneiro"><option value="">Todos caminhoneiros</option></select>
+    </div>
+
+    <!-- Calendário + drivers abaixo -->
+    <div class="card calendar-container">
+      <div class="calendar-nav">
+        <button class="btn-icon" id="calPrev">&#8249;</button>
+        <span id="calMonthYear" class="cal-month-label"></span>
+        <button class="btn-icon" id="calNext">&#8250;</button>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+      <div class="cal-legend">
+        <div class="cal-legend-item"><div class="cal-legend-dot" style="background:rgba(79,125,240,.4)"></div>Manhã disponível</div>
+        <div class="cal-legend-item"><div class="cal-legend-dot" style="background:rgba(245,158,11,.4)"></div>Tarde disponível</div>
+        <div class="cal-legend-item"><div class="cal-legend-dot" style="background:rgba(248,113,113,.4)"></div>Turno lotado</div>
+        <div class="cal-legend-item"><div class="cal-legend-dot" style="background:rgba(251,146,60,.4)"></div>Entrega forçada</div>
+        <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--red-bg);border:1px solid rgba(248,113,113,.3)"></div>Bloqueado</div>
+      </div>
+    </div>
+
+    <!-- Painel de caminhoneiros do dia selecionado -->
+    <div class="card agenda-drivers-panel" id="agendaDriversPanel" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <div style="font-size:15px;font-weight:700" id="agendaDriversTitle">—</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:2px" id="agendaDriversSub"></div>
+        </div>
+        <button class="btn-secondary" id="btnToggleBlockDay" style="font-size:13px">🔒 Bloquear dia</button>
+      </div>
+      <div class="drivers-grid" id="driversGrid"></div>
+    </div>
+  </section>
+
+  <!-- TAB: PRODUTOS -->
+  <section class="tab-content" id="tab-produtos">
+    <div class="page-header">
+      <h1 class="page-title">Produtos</h1>
+      <button class="btn-primary" id="btnNovoProduto">+ Novo Produto</button>
+    </div>
+    <div class="filter-bar">
+      <input type="text" class="filter-input" id="produtoSearch" placeholder="Buscar produto…"/>
+      <select class="filter-select" id="produtoOrdem">
+        <option value="nome">Ordenar por Nome</option>
+        <option value="tempo">Ordenar por Tempo</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Nome</th><th>Tempo de Montagem (min)</th><th>Ações</th></tr></thead>
+          <tbody id="produtoTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: CIDADES -->
+  <section class="tab-content" id="tab-cidades">
+    <div class="page-header">
+      <h1 class="page-title">Cidades</h1>
+      <button class="btn-primary" id="btnNovaCidade">+ Nova Cidade</button>
+    </div>
+    <div class="filter-bar">
+      <input type="text" class="filter-input" id="cidadeSearch" placeholder="Buscar cidade…"/>
+    </div>
+    <div class="card">
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Nome</th><th>Ações</th></tr></thead>
+          <tbody id="cidadeTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: BAIRROS -->
+  <section class="tab-content" id="tab-bairros">
+    <div class="page-header">
+      <h1 class="page-title">Bairros</h1>
+      <button class="btn-primary" id="btnNovoBairro">+ Novo Bairro</button>
+    </div>
+    <div class="filter-bar">
+      <select class="filter-select" id="bairroFiltroCidade"><option value="">Todas as cidades</option></select>
+      <select class="filter-select" id="bairroFiltroGrupo">
+        <option value="">Todos os grupos</option>
+        <option value="G1">G1</option><option value="G2">G2</option>
+        <option value="G3">G3</option><option value="G4">G4</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Nome</th><th>Cidade</th><th>Grupo</th><th>Deslocamento (min)</th><th>Ações</th></tr></thead>
+          <tbody id="bairroTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: CAMINHONEIROS -->
+  <section class="tab-content" id="tab-caminhoneiros">
+    <div class="page-header">
+      <h1 class="page-title">Caminhoneiros</h1>
+      <button class="btn-primary" id="btnNovoCaminhoneiro">+ Novo Caminhoneiro</button>
+    </div>
+    <div class="filter-bar">
+      <select class="filter-select" id="caminhoFiltroGrupo">
+        <option value="">Todos os grupos</option>
+        <option value="G1">G1</option><option value="G2">G2</option>
+        <option value="G3">G3</option><option value="G4">G4</option>
+      </select>
+      <select class="filter-select" id="caminhoFiltroTurno">
+        <option value="">Todos os turnos</option>
+        <option value="dia_todo">Dia todo</option>
+        <option value="manha">Somente manhã</option>
+        <option value="tarde">Somente tarde</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Nome</th><th>Turno</th><th>Grupos</th><th>Cap. Manhã</th><th>Cap. Tarde</th><th>Indisponi.</th><th>Ações</th></tr></thead>
+          <tbody id="caminhoTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: DASHBOARD -->
+  <section class="tab-content" id="tab-dashboard">
+    <div class="page-header">
+      <h1 class="page-title">Dashboard</h1>
+      <div class="page-header-actions">
+        <select class="filter-select" id="dashPeriodo">
+          <option value="hoje">Hoje</option>
+          <option value="semana">Esta Semana</option>
+          <option value="mes" selected>Este Mês</option>
+          <option value="custom">Personalizado</option>
+        </select>
+        <div id="dashCustomRange" style="display:none;gap:8px">
+          <input type="date" class="filter-input" id="dashDataInicio" style="max-width:160px"/>
+          <input type="date" class="filter-input" id="dashDataFim" style="max-width:160px"/>
+        </div>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-icon kpi-blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div><div class="kpi-info"><span class="kpi-label">Total Vendas</span><span class="kpi-value" id="kpiTotalVendas">0</span></div></div>
+      <div class="kpi-card"><div class="kpi-icon kpi-amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><div class="kpi-info"><span class="kpi-label">Agendadas</span><span class="kpi-value" id="kpiAgendadas">0</span></div></div>
+      <div class="kpi-card"><div class="kpi-icon kpi-green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div class="kpi-info"><span class="kpi-label">Concluídas</span><span class="kpi-value" id="kpiConcluidas">0</span></div></div>
+      <div class="kpi-card"><div class="kpi-icon kpi-red"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div><div class="kpi-info"><span class="kpi-label">Dias Lotados</span><span class="kpi-value" id="kpiDiasLotados">0</span></div></div>
+      <div class="kpi-card"><div class="kpi-icon kpi-teal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="kpi-info"><span class="kpi-label">Dias Disponíveis</span><span class="kpi-value" id="kpiDiasDisponiveis">0</span></div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="card chart-card"><h3 class="chart-title">Entregas por Dia</h3><div class="chart-wrap"><canvas id="chartDia"></canvas></div></div>
+      <div class="card chart-card"><h3 class="chart-title">Por Cidade</h3><div class="chart-wrap"><canvas id="chartCidade"></canvas></div></div>
+      <div class="card chart-card"><h3 class="chart-title">Por Caminhoneiro</h3><div class="chart-wrap"><canvas id="chartCaminhoneiro"></canvas></div></div>
+      <div class="card chart-card"><h3 class="chart-title">Tempo Médio por Produto (min)</h3><div class="chart-wrap"><canvas id="chartTempo"></canvas></div></div>
+    </div>
+    <div class="dash-bottom-grid">
+      <div class="card"><h3 class="chart-title">Agenda da Semana</h3><div id="dashAgendaSemana"></div></div>
+      <div class="card"><h3 class="chart-title">Próximas Entregas</h3><div id="dashProximas"></div></div>
+    </div>
+  </section>
+</main>
+
+<!-- ===== MODAIS ===== -->
+
+<!-- Modal Venda -->
+<div class="modal-overlay" id="modalVenda">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header"><h2 id="modalVendaTitle">Nova Venda</h2><button class="modal-close" data-close="modalVenda">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1"><label>Nome do Cliente *</label><input type="text" id="vCliente" class="form-control" placeholder="Nome completo"/></div>
+        <div class="form-group"><label>Cidade *</label><select id="vCidade" class="form-control"></select></div>
+        <div class="form-group"><label>Bairro *</label><select id="vBairro" class="form-control"></select></div>
+        <div class="form-group"><label>Turno Preferido</label>
+          <select id="vTurno" class="form-control">
+            <option value="qualquer">Qualquer turno</option>
+            <option value="manha">Manhã</option>
+            <option value="tarde">Tarde</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Status</label>
+          <select id="vStatus" class="form-control">
+            <option value="pendente">Pendente</option>
+            <option value="agendado">Agendado</option>
+            <option value="concluido">Concluído</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- PRODUTOS COM QUANTIDADE -->
+      <div class="form-group">
+        <label>Produtos e Quantidades</label>
+        <div class="produto-qty-grid" id="vProdutosBox"></div>
+      </div>
+
+      <div id="vTempoInfo" style="font-size:12px;color:var(--text-secondary);margin-top:-6px"></div>
+
+      <!-- FORÇAR ENTREGA -->
+      <label class="forca-entrega-check">
+        <input type="checkbox" id="vForcaEntrega"/>
+        <div>
+          <div class="fe-label">⚡ Forçar entrega (motivo extraordinário)</div>
+          <div class="fe-sub">Permite agendar mesmo em dia/turno sem capacidade disponível. Use com cautela.</div>
+        </div>
+      </label>
+
+      <!-- SUGESTÕES DE DATA -->
+      <div class="form-group">
+        <label>Datas Disponíveis — clique para selecionar</label>
+        <div id="vSuggestedDates" class="date-suggestion-wrap"></div>
+      </div>
+      <div class="form-group"><label>Ou data personalizada</label><input type="date" id="vDataCustom" class="form-control" style="max-width:220px"/></div>
+      <div id="vAlocacaoInfo" style="display:none"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" data-close="modalVenda">Cancelar</button>
+      <button class="btn-primary" id="btnSalvarVenda">Confirmar Entrega</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Produto -->
+<div class="modal-overlay" id="modalProduto">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><h2 id="modalProdutoTitle">Novo Produto</h2><button class="modal-close" data-close="modalProduto">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Nome *</label><input type="text" id="pNome" class="form-control"/></div>
+      <div class="form-group"><label>Tempo de Montagem (min) *</label><input type="number" id="pTempo" class="form-control" min="1"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" data-close="modalProduto">Cancelar</button>
+      <button class="btn-primary" id="btnSalvarProduto">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Cidade -->
+<div class="modal-overlay" id="modalCidade">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><h2 id="modalCidadeTitle">Nova Cidade</h2><button class="modal-close" data-close="modalCidade">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Nome *</label><input type="text" id="cNome" class="form-control"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" data-close="modalCidade">Cancelar</button>
+      <button class="btn-primary" id="btnSalvarCidade">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Bairro -->
+<div class="modal-overlay" id="modalBairro">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header"><h2 id="modalBairroTitle">Novo Bairro</h2><button class="modal-close" data-close="modalBairro">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Nome *</label><input type="text" id="bNome" class="form-control"/></div>
+        <div class="form-group"><label>Cidade *</label><select id="bCidade" class="form-control"></select></div>
+        <div class="form-group"><label>Grupo *</label>
+          <select id="bGrupo" class="form-control">
+            <option value="G1">G1</option><option value="G2">G2</option>
+            <option value="G3">G3</option><option value="G4">G4</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Deslocamento (min) *</label><input type="number" id="bTempo" class="form-control" min="1"/></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" data-close="modalBairro">Cancelar</button>
+      <button class="btn-primary" id="btnSalvarBairro">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Caminhoneiro -->
+<div class="modal-overlay" id="modalCaminhoneiro">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header"><h2 id="modalCaminhoTitle">Novo Caminhoneiro</h2><button class="modal-close" data-close="modalCaminhoneiro">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1"><label>Nome *</label><input type="text" id="camNome" class="form-control"/></div>
+        <div class="form-group">
+          <label>Turno Disponível *</label>
+          <select id="camTurno" class="form-control">
+            <option value="dia_todo">Dia todo (manhã + tarde)</option>
+            <option value="manha">Somente Manhã</option>
+            <option value="tarde">Somente Tarde</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Cap. Manhã (min)</label><input type="number" id="camCapManha" class="form-control" value="200" min="1"/></div>
+        <div class="form-group"><label>Cap. Tarde (min)</label><input type="number" id="camCapTarde" class="form-control" value="250" min="1"/></div>
+      </div>
+      <div class="form-group"><label>Grupos que Atende</label>
+        <div class="checkbox-group">
+          <label class="checkbox-label"><input type="checkbox" value="G1" class="camGrupo"> G1</label>
+          <label class="checkbox-label"><input type="checkbox" value="G2" class="camGrupo"> G2</label>
+          <label class="checkbox-label"><input type="checkbox" value="G3" class="camGrupo"> G3</label>
+          <label class="checkbox-label"><input type="checkbox" value="G4" class="camGrupo"> G4</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Marcar Indisponibilidade</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="date" id="camIndisponData" class="form-control" style="max-width:180px"/>
+          <button class="btn-secondary" id="btnAddIndisponi">Adicionar</button>
+        </div>
+        <div id="camIndisponiList" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" data-close="modalCaminhoneiro">Cancelar</button>
+      <button class="btn-primary" id="btnSalvarCaminhoneiro">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Feriado -->
+<div class="modal-overlay" id="modalFeriado">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><h2>Cadastrar Feriado</h2><button class="modal-close" data-close="modalFeriado">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Data *</label><input type="date" id="feriadoData" class="form-control"/></div>
+      <div class="form-group"><label>Descrição</label><input type="text" id="feriadoDesc" class="form-control" placeholder="Ex: Natal"/></div>
+      <div style="margin-top:10px"><h4 style="margin-bottom:8px;color:var(--text-secondary);font-size:13px">Feriados Cadastrados</h4><div id="feriadoList"></div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" data-close="modalFeriado">Fechar</button>
+      <button class="btn-primary" id="btnSalvarFeriado">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Busca Global -->
+<div class="modal-overlay" id="modalGlobalSearch">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header"><h2>Busca Global</h2><button class="modal-close" data-close="modalGlobalSearch">&times;</button></div>
+    <div class="modal-body">
+      <input type="text" id="globalSearchInput" class="form-control" placeholder="Buscar em vendas, produtos, cidades, bairros…" style="margin-bottom:16px"/>
+      <div id="globalSearchResults"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+'use strict';
+
+// ─── STORAGE ───
+const Store={
+  get:(k,d=[])=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},
+  set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))
+};
+
+let DB={
+  vendas:        Store.get('mr2_vendas',[]),
+  produtos:      Store.get('mr2_produtos',[]),
+  cidades:       Store.get('mr2_cidades',[]),
+  bairros:       Store.get('mr2_bairros',[]),
+  caminhoneiros: Store.get('mr2_caminhoneiros',[]),
+  feriados:      Store.get('mr2_feriados',[]),
+  diasBloqueados:Store.get('mr2_diasBloqueados',[]),
+};
+function save(k){Store.set(`mr2_${k}`,DB[k])}
+function nextId(a){return a.length?Math.max(...a.map(x=>x.id))+1:1}
+
+// ─── TEMA ───
+let temaAtual=Store.get('mr2_tema','dark')||'dark';
+function aplicarTema(t){
+  temaAtual=t;
+  document.documentElement.setAttribute('data-theme',t);
+  Store.set('mr2_tema',t);
+  const track=document.getElementById('themeTrack');
+  const label=document.getElementById('themeLabel');
+  if(t==='light'){track?.classList.add('on');if(label)label.textContent='🌙 Tema Escuro'}
+  else{track?.classList.remove('on');if(label)label.textContent='☀️ Tema Claro'}
+  // atualiza charts se existirem
+  Object.values(charts).forEach(c=>{try{c.update()}catch{}});
+}
+
+// ─── DEMO DATA ───
+function seedDemo(){
+  if(DB.cidades.length) return;
+  DB.cidades=[{id:1,nome:'Ipatinga'},{id:2,nome:'Coronel Fabriciano'},{id:3,nome:'Timóteo'}];
+  DB.bairros=[
+    {id:1,nome:'Centro',cidadeId:1,grupo:'G1',tempoDeslocamento:15},
+    {id:2,nome:'Bom Retiro',cidadeId:1,grupo:'G1',tempoDeslocamento:20},
+    {id:3,nome:'Iguaçu',cidadeId:1,grupo:'G2',tempoDeslocamento:30},
+    {id:4,nome:'Horto',cidadeId:1,grupo:'G2',tempoDeslocamento:25},
+    {id:5,nome:'Centro',cidadeId:2,grupo:'G3',tempoDeslocamento:35},
+    {id:6,nome:'Caladinho',cidadeId:2,grupo:'G3',tempoDeslocamento:40},
+    {id:7,nome:'Centro',cidadeId:3,grupo:'G4',tempoDeslocamento:50},
+  ];
+  DB.produtos=[
+    {id:1,nome:'Sofá 3 Lugares',tempo:45},
+    {id:2,nome:'Cama Casal',tempo:35},
+    {id:3,nome:'Guarda-Roupa 4 Portas',tempo:60},
+    {id:4,nome:'Mesa de Jantar',tempo:30},
+    {id:5,nome:'Estante',tempo:20},
+    {id:6,nome:'Colchão',tempo:10},
+  ];
+  DB.caminhoneiros=[
+    {id:1,nome:'Carlos Silva',  turno:'dia_todo',capManha:200,capTarde:250,grupos:['G1','G2'],indisponibilidades:[]},
+    {id:2,nome:'João Ferreira', turno:'dia_todo',capManha:200,capTarde:250,grupos:['G3','G4'],indisponibilidades:[]},
+    {id:3,nome:'Pedro Souza',   turno:'manha',   capManha:180,capTarde:0,  grupos:['G1','G3'],indisponibilidades:[]},
+  ];
+  const hoje=new Date();
+  const ad=n=>{const d=new Date(hoje);d.setDate(d.getDate()+n);return isoDate(d)};
+  // produtosQtd: [{id, qty}]
+  DB.vendas=[
+    {id:1,cliente:'Ana Beatriz',   cidadeId:1,bairroId:1,produtosQtd:[{id:1,qty:1},{id:2,qty:2}],turno:'manha',caminhoneiroId:1,dataEntrega:ad(2),status:'agendado',forca:false,criadoEm:new Date().toISOString()},
+    {id:2,cliente:'Marco Antônio', cidadeId:2,bairroId:5,produtosQtd:[{id:3,qty:2}],            turno:'tarde',caminhoneiroId:2,dataEntrega:ad(2),status:'agendado',forca:false,criadoEm:new Date().toISOString()},
+    {id:3,cliente:'Fernanda Lima', cidadeId:1,bairroId:3,produtosQtd:[{id:2,qty:1},{id:4,qty:1}],turno:'manha',caminhoneiroId:1,dataEntrega:ad(5),status:'pendente', forca:false,criadoEm:new Date().toISOString()},
+    {id:4,cliente:'Roberto Alves', cidadeId:3,bairroId:7,produtosQtd:[{id:1,qty:1},{id:3,qty:2}],turno:'tarde',caminhoneiroId:2,dataEntrega:ad(7),status:'agendado',forca:false,criadoEm:new Date().toISOString()},
+  ];
+  Object.keys(DB).forEach(k=>save(k));
+}
+
+// ─── TABS ───
+const tabTitles={vendas:'Cadastro de Vendas',agenda:'Agenda de Entregas',produtos:'Produtos',cidades:'Cidades',bairros:'Bairros',caminhoneiros:'Caminhoneiros',dashboard:'Dashboard'};
+function showTab(name){
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById(`tab-${name}`)?.classList.add('active');
+  document.querySelector(`.nav-item[data-tab="${name}"]`)?.classList.add('active');
+  document.getElementById('topbarTitle').textContent=tabTitles[name]||'';
+  ({vendas:renderVendas,agenda:renderCalendar,produtos:renderProdutos,cidades:renderCidades,bairros:renderBairros,caminhoneiros:renderCaminhoneiros,dashboard:renderDashboard})[name]?.();
+  if(window.innerWidth<768)closeSidebar();
+}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebarOverlay')?.classList.remove('open')}
+
+// ─── TOAST ───
+function toast(msg,type='info'){
+  const el=document.getElementById('toast');el.textContent=msg;el.className=`toast ${type} show`;
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),3500);
+}
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+
+// ─── HELPERS ───
+function getCidade(id){return DB.cidades.find(c=>c.id===+id)||{}}
+function getBairro(id){return DB.bairros.find(b=>b.id===+id)||{}}
+function getProduto(id){return DB.produtos.find(p=>p.id===+id)||{}}
+function getCaminhoneiro(id){return DB.caminhoneiros.find(c=>c.id===+id)||{}}
+function isoDate(d){return d.toISOString().slice(0,10)}
+function formatDate(d){if(!d)return'—';const[y,m,day]=d.split('-');return`${day}/${m}/${y}`}
+function nomeBadge(s){return({pendente:'<span class="badge badge-amber">Pendente</span>',agendado:'<span class="badge badge-blue">Agendado</span>',concluido:'<span class="badge badge-green">Concluído</span>'})[s]||`<span class="badge badge-gray">${s}</span>`}
+function turnoBadge(t){return({manha:'<span class="badge badge-blue">Manhã</span>',tarde:'<span class="badge badge-amber">Tarde</span>'})[t]||'<span class="badge badge-gray">—</span>'}
+function turnoTag(t){return({dia_todo:'<span class="turno-tag turno-dia-todo">Dia todo</span>',manha:'<span class="turno-tag turno-manha">Só Manhã</span>',tarde:'<span class="turno-tag turno-tarde">Só Tarde</span>'})[t]||'—'}
+
+// ── Calcula tempo de uma venda (produtosQtd × tempo + deslocamento)
+function calcTempoVenda(v){
+  const b=getBairro(v.bairroId);
+  const pt=(v.produtosQtd||[]).reduce((a,pq)=>{const p=getProduto(pq.id);return a+(p.tempo||0)*(pq.qty||1)},0);
+  return pt+(b.tempoDeslocamento||0);
+}
+
+// ── Resume produtosQtd em texto
+function resumoProdutos(v){
+  return(v.produtosQtd||[]).map(pq=>{const p=getProduto(pq.id);return p.nome?(pq.qty>1?`${pq.qty}× ${p.nome}`:p.nome):''}).filter(Boolean).join(', ')||'—';
+}
+
+// ─────────────────────────────────────────────
+// LÓGICA CENTRAL DE ALOCAÇÃO
+// ─────────────────────────────────────────────
+// Retorna ocupação por caminhoneiro+turno numa data
+function getAlocacaoDate(dateStr,excluirId=null){
+  const result={};
+  DB.caminhoneiros.forEach(cam=>{
+    result[cam.id]={
+      manha:{usado:0,cap:cam.turno==='tarde'?0:(cam.capManha||200)},
+      tarde:{usado:0,cap:cam.turno==='manha'?0:(cam.capTarde||250)},
+    };
+  });
+  DB.vendas.forEach(v=>{
+    if(v.dataEntrega!==dateStr) return;
+    if(excluirId && v.id===excluirId) return;
+    if(v.forca) return; // forçadas não ocupam a contagem de capacidade
+    if(!result[v.caminhoneiroId]) return;
+    const t=calcTempoVenda(v);
+    if(v.turno==='manha') result[v.caminhoneiroId].manha.usado+=t;
+    else if(v.turno==='tarde') result[v.caminhoneiroId].tarde.usado+=t;
+  });
+  return result;
+}
+
+// Encontra caminhoneiro disponível para turno/grupo/tempo
+function encontrarCaminhoneiro(dateStr,turno,grupoBairro,tempoNecessario,excluirId=null){
+  const aloc=getAlocacaoDate(dateStr,excluirId);
+  const disponiveis=DB.caminhoneiros.filter(cam=>{
+    if((cam.indisponibilidades||[]).includes(dateStr)) return false;
+    if(!(cam.grupos||[]).includes(grupoBairro)) return false;
+    if(turno==='manha'&&cam.turno==='tarde') return false;
+    if(turno==='tarde'&&cam.turno==='manha') return false;
+    const slot=aloc[cam.id]?.[turno];
+    if(!slot||slot.cap===0) return false;
+    if(slot.usado+tempoNecessario>slot.cap) return false;
+    return true;
+  });
+  if(!disponiveis.length) return null;
+  disponiveis.sort((a,b)=>(aloc[a.id]?.[turno]?.usado||0)-(aloc[b.id]?.[turno]?.usado||0));
+  return disponiveis[0].id;
+}
+
+// Status visual de um dia (slots: manha+tarde %)
+function getDaySlotStatus(dateStr){
+  const dow=new Date(dateStr+'T12:00:00').getDay();
+  if(dow===0) return{bloqueado:true,motivo:'Domingo'};
+  if(DB.feriados.find(f=>f.data===dateStr)) return{bloqueado:true,motivo:DB.feriados.find(f=>f.data===dateStr).descricao||'Feriado'};
+  if(DB.diasBloqueados.includes(dateStr)) return{bloqueado:true,motivo:'Bloqueado manualmente'};
+  const aloc=getAlocacaoDate(dateStr);
+  const cams=DB.caminhoneiros.filter(c=>!(c.indisponibilidades||[]).includes(dateStr));
+  let tCapM=0,tUsadoM=0,tCapT=0,tUsadoT=0;
+  cams.forEach(cam=>{
+    const m=aloc[cam.id]?.manha||{cap:0,usado:0};
+    const t=aloc[cam.id]?.tarde||{cap:0,usado:0};
+    tCapM+=m.cap;tUsadoM+=m.usado;tCapT+=t.cap;tUsadoT+=t.usado;
+  });
+  if(dow===6) tCapT=0; // sábado só manhã
+  const temForca=DB.vendas.some(v=>v.dataEntrega===dateStr&&v.forca);
+  return{bloqueado:false,
+    manha:{cap:tCapM,usado:tUsadoM,livre:tUsadoM<tCapM},
+    tarde:{cap:tCapT,usado:tUsadoT,livre:tCapT>0&&tUsadoT<tCapT},
+    temForca
+  };
+}
+
+function getDayStatus(dateStr){
+  const s=getDaySlotStatus(dateStr);
+  if(s.bloqueado) return'bloqueado';
+  if(s.manha?.livre||s.tarde?.livre) return'livre';
+  return'cheio';
+}
+
+// ─── OVERFLOW DE TURNO: se manhã lotar, excedente vai para tarde ───
+/*
+  Quando a venda é alocada na manhã e o tempo excede a capacidade da manhã
+  do caminhoneiro, o EXCEDENTE é marcado como turno_overflow para exibição.
+  A venda continua alocada no mesmo caminhoneiro mas o painel mostra a divisão.
+*/
+function calcOverflow(v, aloc){
+  if(v.turno!=='manha'||v.forca) return null;
+  const cam=aloc?.[v.caminhoneiroId];
+  if(!cam) return null;
+  const cap=cam.manha.cap;
+  const usadoAntes=cam.manha.usado-calcTempoVenda(v);
+  const espaco=cap-usadoAntes;
+  const total=calcTempoVenda(v);
+  if(total>espaco && espaco>0){
+    return{manha:espaco,tarde:total-espaco};
+  }
+  return null;
+}
+
+// Sugestões de data para o formulário de venda
+function getSuggestedDates(turno,grupoBairro,tempoNecessario,excluirId=null){
+  if(!grupoBairro) return[];
+  const today=new Date();today.setHours(0,0,0,0);
+  const sugs=[];let cursor=new Date(today);const maxTry=90;let tries=0;
+  while(sugs.length<5&&tries<maxTry){
+    cursor.setDate(cursor.getDate()+1);tries++;
+    const dStr=isoDate(cursor),dow=cursor.getDay();
+    if(dow===0) continue;
+    if(DB.feriados.find(f=>f.data===dStr)) continue;
+    if(DB.diasBloqueados.includes(dStr)) continue;
+    const turnos=turno==='qualquer'?['manha','tarde']:[turno];
+    for(const t of turnos){
+      if(dow===6&&t==='tarde') continue;
+      const cam=encontrarCaminhoneiro(dStr,t,grupoBairro,tempoNecessario,excluirId);
+      if(cam){
+        if(!sugs.find(s=>s.data===dStr&&s.turno===t)){
+          const aloc=getAlocacaoDate(dStr,excluirId);
+          const slot=aloc[cam]?.[t]||{usado:0,cap:1};
+          sugs.push({data:dStr,turno:t,caminhoneiroId:cam,camNome:getCaminhoneiro(cam).nome,usado:slot.usado,cap:slot.cap,tempoAdd:tempoNecessario});
+        }
+        if(sugs.length>=5) break;
+      }
+    }
+  }
+  return sugs;
+}
+
+// ─── CSV EXPORT ───
+function exportCSV(data,filename){
+  if(!data.length){toast('Nenhum dado.','error');return}
+  const keys=Object.keys(data[0]);
+  const csv=[keys.join(';'),...data.map(r=>keys.map(k=>`"${r[k]??''}"`).join(';'))].join('\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+  toast('Exportado!','success');
+}
+
+// ─────────────────────────────────────────────
+// VENDAS
+// ─────────────────────────────────────────────
+let vendaEditId=null,selectedSuggestao=null;
+
+function renderVendas(){
+  populateCidadeFilter('vendaFiltroCidade');
+  const search=document.getElementById('vendaSearch')?.value.toLowerCase()||'';
+  const status=document.getElementById('vendaFiltroStatus')?.value||'';
+  const turno=document.getElementById('vendaFiltroPeriodo')?.value||'';
+  const data=document.getElementById('vendaFiltroData')?.value||'';
+  const cidadeId=document.getElementById('vendaFiltroCidade')?.value||'';
+
+  let arr=DB.vendas.filter(v=>{
+    const c=getCidade(v.cidadeId),b=getBairro(v.bairroId),cam=getCaminhoneiro(v.caminhoneiroId);
+    return(!search||[v.cliente,c.nome,b.nome,cam.nome].some(x=>x?.toLowerCase().includes(search)))
+      &&(!status||v.status===status)&&(!turno||v.turno===turno)
+      &&(!data||v.dataEntrega===data)&&(!cidadeId||String(v.cidadeId)===cidadeId);
+  }).sort((a,b)=>a.id-b.id);
+
+  const tbody=document.getElementById('vendaTableBody');if(!tbody)return;
+  if(!arr.length){tbody.innerHTML=`<tr><td colspan="9" class="empty-state">Nenhuma venda encontrada.</td></tr>`;return}
+  tbody.innerHTML=arr.map(v=>{
+    const c=getCidade(v.cidadeId),b=getBairro(v.bairroId),cam=getCaminhoneiro(v.caminhoneiroId);
+    const prods=resumoProdutos(v);
+    const tempo=calcTempoVenda(v);
+    return`<tr${v.forca?' class="row-forca"':''}>
+      <td class="text-mono">${v.id}${v.forca?' <span title="Entrega forçada" style="color:var(--orange)">⚡</span>':''}</td>
+      <td><strong>${v.cliente}</strong></td>
+      <td>${c.nome||'—'}<br><small class="text-muted">${b.nome||'—'} <span class="grupo-tag">${b.grupo||''}</span></small></td>
+      <td style="max-width:180px"><span title="${prods}">${prods}</span><br><small class="text-muted">${tempo} min total</small></td>
+      <td>${turnoBadge(v.turno)}</td>
+      <td>${cam.nome||'<span class="text-muted">—</span>'}</td>
+      <td class="text-mono">${formatDate(v.dataEntrega)}</td>
+      <td>${nomeBadge(v.status)}</td>
+      <td><div class="action-btns">
+        <button class="btn-sm btn-edit" onclick="editVenda(${v.id})">Editar</button>
+        <button class="btn-sm btn-del" onclick="delVenda(${v.id})">Excluir</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function populateCidadeFilter(selectId){
+  const sel=document.getElementById(selectId);if(!sel)return;
+  const cur=sel.value;
+  sel.innerHTML='<option value="">Todas as cidades</option>'+DB.cidades.map(c=>`<option value="${c.id}"${String(c.id)===cur?' selected':''}>${c.nome}</option>`).join('');
+}
+
+// ── Abre modal de venda ──
+function openVendaModal(venda=null){
+  vendaEditId=venda?venda.id:null;selectedSuggestao=null;
+  document.getElementById('modalVendaTitle').textContent=venda?'Editar Venda':'Nova Venda';
+  document.getElementById('vAlocacaoInfo').style.display='none';
+  document.getElementById('vForcaEntrega').checked=venda?.forca||false;
+
+  const vCidade=document.getElementById('vCidade');
+  vCidade.innerHTML='<option value="">Selecione a cidade</option>'+DB.cidades.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('');
+
+  if(venda){
+    document.getElementById('vCliente').value=venda.cliente;
+    vCidade.value=venda.cidadeId;
+    populateVBairros(venda.cidadeId);
+    document.getElementById('vBairro').value=venda.bairroId;
+    document.getElementById('vTurno').value=venda.turno||'qualquer';
+    document.getElementById('vStatus').value=venda.status;
+    document.getElementById('vDataCustom').value=venda.dataEntrega||'';
+    selectedSuggestao={data:venda.dataEntrega,turno:venda.turno,caminhoneiroId:venda.caminhoneiroId};
+  } else {
+    document.getElementById('vCliente').value='';
+    vCidade.value='';
+    document.getElementById('vBairro').innerHTML='<option value="">Selecione o bairro</option>';
+    document.getElementById('vTurno').value='qualquer';
+    document.getElementById('vStatus').value='pendente';
+    document.getElementById('vDataCustom').value='';
+  }
+  renderVProdutos(venda?.produtosQtd||[]);
+  renderSuggestedDates();
+  openModal('modalVenda');
+}
+
+function populateVBairros(cidadeId){
+  const sel=document.getElementById('vBairro');
+  sel.innerHTML='<option value="">Selecione o bairro</option>'+DB.bairros.filter(b=>+b.cidadeId===+cidadeId).map(b=>`<option value="${b.id}">${b.nome} (${b.grupo})</option>`).join('');
+}
+
+// ── Grid de produtos com quantidade ──
+function renderVProdutos(qtdAtual=[]){
+  const box=document.getElementById('vProdutosBox');
+  if(!DB.produtos.length){box.innerHTML='<span style="color:var(--text-muted);font-size:13px">Nenhum produto cadastrado.</span>';return}
+  box.innerHTML=DB.produtos.map(p=>{
+    const pqEntry=qtdAtual.find(x=>x.id===p.id);
+    const qty=pqEntry?.qty||0;
+    return`<div class="produto-qty-row${qty>0?' selected':''}" id="pqr-${p.id}">
+      <div class="pqr-name">${p.nome}</div>
+      <div class="pqr-tempo">${p.tempo} min/un</div>
+      <div class="pqr-qty-wrap">
+        <button class="pqr-btn" onclick="alterarQty(${p.id},-1)">−</button>
+        <span class="pqr-qty-val" id="pqv-${p.id}">${qty}</span>
+        <button class="pqr-btn" onclick="alterarQty(${p.id},+1)">+</button>
+      </div>
+    </div>`;
+  }).join('');
+  atualizarTempoInfo();
+}
+
+function alterarQty(pid,delta){
+  const el=document.getElementById(`pqv-${pid}`);if(!el)return;
+  let qty=Math.max(0,parseInt(el.textContent||'0')+delta);
+  el.textContent=qty;
+  const row=document.getElementById(`pqr-${pid}`);
+  row?.classList.toggle('selected',qty>0);
+  atualizarTempoInfo();
+  renderSuggestedDates();
+}
+
+function getSelectedProdutosQtd(){
+  return DB.produtos.map(p=>{
+    const el=document.getElementById(`pqv-${p.id}`);
+    const qty=parseInt(el?.textContent||'0');
+    return qty>0?{id:p.id,qty}:null;
+  }).filter(Boolean);
+}
+
+function calcTempoSelecionado(){
+  const pqd=getSelectedProdutosQtd();
+  const bairroId=+document.getElementById('vBairro')?.value||0;
+  const b=getBairro(bairroId);
+  return pqd.reduce((a,pq)=>{const p=getProduto(pq.id);return a+(p.tempo||0)*(pq.qty||1)},0)+(b.tempoDeslocamento||0);
+}
+
+function getGrupoBairro(){
+  return getBairro(+document.getElementById('vBairro')?.value||0).grupo||null;
+}
+
+function atualizarTempoInfo(){
+  const el=document.getElementById('vTempoInfo');if(!el)return;
+  const t=calcTempoSelecionado();
+  el.textContent=t>0?`Tempo total estimado: ${t} min (produtos + deslocamento)`:'';
+}
+
+function renderSuggestedDates(){
+  const cont=document.getElementById('vSuggestedDates');if(!cont)return;
+  const turno=document.getElementById('vTurno')?.value||'qualquer';
+  const grupo=getGrupoBairro();
+  const tempo=calcTempoSelecionado();
+  const forca=document.getElementById('vForcaEntrega')?.checked;
+
+  if(!grupo){cont.innerHTML='<span class="text-muted text-sm">Selecione a cidade e bairro.</span>';return}
+
+  if(forca){
+    cont.innerHTML='<div class="info-box info-box-orange">⚡ Modo forçado ativo — use a data personalizada abaixo. A entrega será alocada mesmo sem capacidade disponível.</div>';
+    return;
+  }
+
+  const sugs=getSuggestedDates(turno,grupo,tempo,vendaEditId);
+  if(!sugs.length){
+    cont.innerHTML='<div class="info-box info-box-orange">Nenhuma data disponível nos próximos 3 meses para os critérios selecionados. Ative "forçar entrega" para prosseguir.</div>';
+    return;
+  }
+
+  const pct=(u,c)=>c>0?Math.min(100,Math.round(u/c*100)):100;
+  const cor=(p)=>p>=100?'fill-red':p>=70?'fill-amber':'fill-green';
+
+  cont.innerHTML=sugs.map(s=>{
+    const p=pct(s.usado+s.tempoAdd,s.cap);
+    const isSelected=selectedSuggestao?.data===s.data&&selectedSuggestao?.turno===s.turno;
+    const tLabel=s.turno==='manha'?'☀️ Manhã':'🌙 Tarde';
+    return`<div class="date-chip${isSelected?' selected':''}" onclick="selecionarSugestao('${s.data}','${s.turno}',${s.caminhoneiroId},this)">
+      <div style="font-weight:700;font-size:13px">${formatDate(s.data)}</div>
+      <div style="font-size:11px;color:var(--text-secondary);margin:2px 0">${tLabel} · ${s.camNome}</div>
+      <div class="turn-bar-wrap" style="width:100%;margin-top:4px"><div class="turn-bar-fill ${cor(p)}" style="width:${p}%"></div></div>
+      <div style="font-size:10px;color:var(--text-muted)">${s.usado+s.tempoAdd}/${s.cap} min</div>
+    </div>`;
+  }).join('');
+}
+
+function selecionarSugestao(data,turno,caminhoneiroId,el){
+  selectedSuggestao={data,turno,caminhoneiroId};
+  document.querySelectorAll('#vSuggestedDates .date-chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('vDataCustom').value=data;
+  const cam=getCaminhoneiro(caminhoneiroId);
+  const info=document.getElementById('vAlocacaoInfo');
+  info.style.display='block';
+  info.innerHTML=`<div class="info-box info-box-green">✓ Alocado para <strong>${cam.nome}</strong> — turno da <strong>${turno==='manha'?'manhã':'tarde'}</strong> em <strong>${formatDate(data)}</strong></div>`;
+}
+
+function saveVenda(){
+  const cliente=document.getElementById('vCliente').value.trim();
+  const cidadeId=+document.getElementById('vCidade').value;
+  const bairroId=+document.getElementById('vBairro').value;
+  const turnoPreferido=document.getElementById('vTurno').value;
+  const status=document.getElementById('vStatus').value;
+  const dataCustom=document.getElementById('vDataCustom').value;
+  const produtosQtd=getSelectedProdutosQtd();
+  const forca=document.getElementById('vForcaEntrega').checked;
+
+  if(!cliente||!cidadeId||!bairroId){toast('Preencha cliente, cidade e bairro.','error');return}
+  if(!produtosQtd.length){toast('Selecione ao menos 1 produto.','error');return}
+
+  let dataEntrega=null,turnoFinal=null,caminhoneiroId=null;
+
+  if(selectedSuggestao?.data&&!forca){
+    dataEntrega=selectedSuggestao.data;turnoFinal=selectedSuggestao.turno;caminhoneiroId=selectedSuggestao.caminhoneiroId;
+  } else if(dataCustom){
+    dataEntrega=dataCustom;
+    const grupo=getBairro(bairroId).grupo||'G1';
+    const tempo=calcTempoSelecionado();
+
+    if(forca){
+      // Modo forçado: tenta alocar, se não achar nenhum caminhoneiro do grupo, usa o primeiro disponível do grupo
+      const turnos=turnoPreferido==='qualquer'?['manha','tarde']:[turnoPreferido];
+      for(const t of turnos){
+        const cam=encontrarCaminhoneiro(dataEntrega,t,grupo,0,vendaEditId);// peso=0 = aceita qualquer
+        if(cam){turnoFinal=t;caminhoneiroId=cam;break}
+      }
+      if(!caminhoneiroId){
+        // pega qualquer caminhoneiro do grupo disponível no dia
+        const t=turnoPreferido==='qualquer'?'manha':turnoPreferido;
+        const cam=DB.caminhoneiros.find(c=>(c.grupos||[]).includes(grupo)&&!(c.indisponibilidades||[]).includes(dataEntrega)&&(t==='manha'?c.turno!=='tarde':c.turno!=='manha'));
+        if(cam){turnoFinal=t;caminhoneiroId=cam.id}
+        else{toast('Nenhum caminhoneiro do grupo disponível nesta data.','error');return}
+      }
+    } else {
+      const turnos=turnoPreferido==='qualquer'?['manha','tarde']:[turnoPreferido];
+      for(const t of turnos){
+        const cam=encontrarCaminhoneiro(dataEntrega,t,grupo,tempo,vendaEditId);
+        if(cam){turnoFinal=t;caminhoneiroId=cam;break}
+      }
+      if(!caminhoneiroId){toast('Sem capacidade nesta data. Ative "forçar entrega" para prosseguir.','error');return}
+    }
+  }
+
+  if(!dataEntrega||!turnoFinal||!caminhoneiroId){toast('Selecione uma data disponível.','error');return}
+
+  const obj={cliente,cidadeId,bairroId,produtosQtd,turno:turnoFinal,caminhoneiroId,dataEntrega,status,forca};
+  if(vendaEditId){
+    const idx=DB.vendas.findIndex(v=>v.id===vendaEditId);
+    DB.vendas[idx]={...DB.vendas[idx],...obj};
+    toast('Venda atualizada!','success');
+  } else {
+    DB.vendas.push({id:nextId(DB.vendas),...obj,criadoEm:new Date().toISOString()});
+    toast(forca?'Venda forçada registrada! ⚡':'Venda cadastrada e alocada!','success');
+  }
+  save('vendas');closeModal('modalVenda');renderVendas();
+}
+
+function editVenda(id){const v=DB.vendas.find(x=>x.id===id);if(v)openVendaModal(v)}
+function delVenda(id){if(!confirm('Excluir esta venda?'))return;DB.vendas=DB.vendas.filter(v=>v.id!==id);save('vendas');renderVendas();toast('Venda removida.','info')}
+
+// ─────────────────────────────────────────────
+// AGENDA / CALENDÁRIO
+// ─────────────────────────────────────────────
+let calYear,calMonth,selectedCalDay=null;
+function initCalendar(){const n=new Date();calYear=n.getFullYear();calMonth=n.getMonth()}
+
+function renderCalendar(){
+  populateCaminhoFilter();
+  const grid=document.getElementById('calendarGrid');if(!grid)return;
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const today=isoDate(new Date());
+  const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  document.getElementById('calMonthYear').textContent=`${months[calMonth]} ${calYear}`;
+  const dayNames=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  let html=dayNames.map(d=>`<div class="cal-header-cell">${d}</div>`).join('');
+  for(let i=0;i<firstDay;i++) html+=`<div class="cal-day cal-empty"></div>`;
+
+  for(let day=1;day<=daysInMonth;day++){
+    const dStr=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const ss=getDaySlotStatus(dStr);
+    const isToday=dStr===today,isSel=dStr===selectedCalDay;
+    let cls='cal-day';
+    if(ss.bloqueado) cls+=' cal-blocked';
+    if(isToday) cls+=' cal-today';
+    if(isSel) cls+=' cal-selected';
+
+    let slots='';
+    if(!ss.bloqueado){
+      if(ss.manha){
+        const p=ss.manha.cap>0?Math.min(100,Math.round(ss.manha.usado/ss.manha.cap*100)):100;
+        slots+=`<div class="cal-slot ${p>=100?'cal-slot-full':'cal-slot-manha'}">M ${p}%</div>`;
+      }
+      if(ss.tarde&&ss.tarde.cap>0){
+        const p=Math.min(100,Math.round(ss.tarde.usado/ss.tarde.cap*100));
+        slots+=`<div class="cal-slot ${p>=100?'cal-slot-full':'cal-slot-tarde'}">T ${p}%</div>`;
+      }
+      if(ss.temForca) slots+=`<div class="cal-slot cal-slot-forca">⚡</div>`;
+    }
+
+    html+=`<div class="${cls}" onclick="selectCalDay('${dStr}')"><span class="cal-day-num">${day}</span><div class="cal-day-slots">${slots}</div></div>`;
+  }
+  grid.innerHTML=html;
+  if(selectedCalDay) renderDriversPanel(selectedCalDay);
+}
+
+function selectCalDay(dStr){
+  selectedCalDay=dStr;
+  document.querySelectorAll('.cal-day.cal-selected').forEach(el=>el.classList.remove('cal-selected'));
+  document.querySelector(`.cal-day[onclick="selectCalDay('${dStr}')"]`)?.classList.add('cal-selected');
+  renderDriversPanel(dStr);
+}
+
+function renderDriversPanel(dStr){
+  const panel=document.getElementById('agendaDriversPanel');
+  const title=document.getElementById('agendaDriversTitle');
+  const sub=document.getElementById('agendaDriversSub');
+  const grid=document.getElementById('driversGrid');
+  const btnBlock=document.getElementById('btnToggleBlockDay');
+  if(!panel||!grid) return;
+
+  panel.style.display='block';
+  const ss=getDaySlotStatus(dStr);
+  const dow=new Date(dStr+'T12:00:00').getDay();
+  const dayNames=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+
+  title.textContent=`${dayNames[dow]}, ${formatDate(dStr)}`;
+
+  if(ss.bloqueado){
+    sub.innerHTML=`<span class="badge badge-red">${ss.motivo}</span>`;
+    grid.innerHTML=`<div class="empty-state" style="padding:16px 0;grid-column:1/-1">Dia bloqueado — nenhuma entrega possível.</div>`;
+    btnBlock.textContent='🔓 Desbloquear dia';
+    btnBlock.onclick=()=>toggleBlockDay(dStr);
+    return;
+  }
+
+  if(dow===6) sub.innerHTML='<span class="badge badge-amber">Sábado — somente manhã</span>';
+  else sub.innerHTML='';
+
+  btnBlock.textContent='🔒 Bloquear dia';
+  btnBlock.onclick=()=>toggleBlockDay(dStr);
+
+  const filtroCAM=document.getElementById('agendaFiltroCaminhoneiro')?.value||'';
+  const filtroCid=document.getElementById('agendaSearchCidade')?.value.toLowerCase()||'';
+  const aloc=getAlocacaoDate(dStr);
+
+  let cams=DB.caminhoneiros;
+  if(filtroCAM) cams=cams.filter(c=>String(c.id)===filtroCAM);
+
+  grid.innerHTML=cams.map(cam=>{
+    const indis=(cam.indisponibilidades||[]).includes(dStr);
+    const m=aloc[cam.id]?.manha||{cap:0,usado:0};
+    const t=aloc[cam.id]?.tarde||{cap:0,usado:0};
+    const pM=m.cap>0?Math.min(100,Math.round(m.usado/m.cap*100)):100;
+    const pT=t.cap>0?Math.min(100,Math.round(t.usado/t.cap*100)):100;
+    const cM=pM>=100?'fill-red':pM>=70?'fill-amber':'fill-green';
+    const cT=pT>=100?'fill-red':pT>=70?'fill-amber':'fill-green';
+
+    let vendasCam=DB.vendas.filter(v=>v.dataEntrega===dStr&&v.caminhoneiroId===cam.id);
+    if(filtroCid) vendasCam=vendasCam.filter(v=>getCidade(v.cidadeId).nome?.toLowerCase().includes(filtroCid));
+    const vendasM=vendasCam.filter(v=>v.turno==='manha');
+    const vendasT=vendasCam.filter(v=>v.turno==='tarde');
+
+    function pillHTML(v){
+      const b=getBairro(v.bairroId),c=getCidade(v.cidadeId),tt=calcTempoVenda(v);
+      const prods=resumoProdutos(v);
+      // overflow check
+      const ov=calcOverflow(v,aloc);
+      return`<div class="dd-pill${v.forca?' pill-forca':''}">
+        <div>
+          <div class="dd-name">${v.cliente}${v.forca?' ⚡':''}</div>
+          <div class="dd-sub">${c.nome} · ${b.nome} · ${tt} min</div>
+          <div class="dd-sub" style="margin-top:1px">${prods}</div>
+          ${ov?`<div class="dd-overflow">↳ Overflow para tarde: +${ov.tarde} min</div>`:''}
+        </div>
+        ${nomeBadge(v.status)}
+      </div>`;
+    }
+
+    let turnoMHTML='',turnoTHTML='';
+    if(cam.turno!=='tarde'){
+      turnoMHTML=`<div class="driver-turn">
+        <div class="driver-turn-label lbl-m"><span>☀️ MANHÃ</span><span class="text-mono" style="font-size:11px">${m.usado}/${m.cap} min</span></div>
+        <div class="turn-bar-wrap"><div class="turn-bar-fill ${cM}" style="width:${pM}%"></div></div>
+        <div class="driver-deliveries">${vendasM.length?vendasM.map(pillHTML).join(''):'<div class="no-delivery">Sem entregas</div>'}</div>
+      </div>`;
+    }
+    if(cam.turno!=='manha'&&dow!==6){
+      turnoTHTML=`<div class="driver-turn">
+        <div class="driver-turn-label lbl-t"><span>🌙 TARDE</span><span class="text-mono" style="font-size:11px">${t.usado}/${t.cap} min</span></div>
+        <div class="turn-bar-wrap"><div class="turn-bar-fill ${cT}" style="width:${pT}%"></div></div>
+        <div class="driver-deliveries">${vendasT.length?vendasT.map(pillHTML).join(''):'<div class="no-delivery">Sem entregas</div>'}</div>
+      </div>`;
+    }
+
+    return`<div class="driver-card" style="${indis?'opacity:.45':''}">
+      <div class="driver-card-header">
+        <div>
+          <div class="driver-card-name">${cam.nome}${indis?' <span class="badge badge-red" style="font-size:10px">Indisponível</span>':''}</div>
+          <div class="driver-card-sub">${turnoTag(cam.turno)} ${(cam.grupos||[]).map(g=>`<span class="grupo-tag">${g}</span>`).join(' ')}</div>
+        </div>
+        <div style="text-align:right;font-size:11px;color:var(--text-secondary)">${vendasCam.length} entrega${vendasCam.length!==1?'s':''}</div>
+      </div>
+      <div class="driver-card-body">${turnoMHTML}${turnoTHTML}</div>
+    </div>`;
+  }).join('');
+
+  if(!cams.length) grid.innerHTML='<div class="empty-state" style="grid-column:1/-1">Nenhum caminhoneiro encontrado.</div>';
+}
+
+function toggleBlockDay(dStr){
+  const idx=DB.diasBloqueados.indexOf(dStr);
+  if(idx>=0){DB.diasBloqueados.splice(idx,1);toast('Dia desbloqueado.','success')}
+  else{DB.diasBloqueados.push(dStr);toast('Dia bloqueado.','info')}
+  save('diasBloqueados');renderCalendar();
+}
+
+function populateCaminhoFilter(){
+  const sel=document.getElementById('agendaFiltroCaminhoneiro');if(!sel)return;
+  const cur=sel.value;
+  sel.innerHTML='<option value="">Todos caminhoneiros</option>'+DB.caminhoneiros.map(c=>`<option value="${c.id}"${String(c.id)===cur?' selected':''}>${c.nome}</option>`).join('');
+}
+
+// ─────────────────────────────────────────────
+// PRODUTOS
+// ─────────────────────────────────────────────
+let produtoEditId=null;
+function renderProdutos(){
+  const search=document.getElementById('produtoSearch')?.value.toLowerCase()||'';
+  const ordem=document.getElementById('produtoOrdem')?.value||'nome';
+  let arr=DB.produtos.filter(p=>!search||p.nome.toLowerCase().includes(search));
+  arr.sort((a,b)=>ordem==='tempo'?a.tempo-b.tempo:a.nome.localeCompare(b.nome));
+  const tbody=document.getElementById('produtoTableBody');if(!tbody)return;
+  if(!arr.length){tbody.innerHTML=`<tr><td colspan="4" class="empty-state">Nenhum produto.</td></tr>`;return}
+  tbody.innerHTML=arr.map((p,i)=>`<tr><td class="text-mono">${i+1}</td><td><strong>${p.nome}</strong></td><td class="text-mono">${p.tempo} min</td><td><div class="action-btns"><button class="btn-sm btn-edit" onclick="editProduto(${p.id})">Editar</button><button class="btn-sm btn-del" onclick="delProduto(${p.id})">Excluir</button></div></td></tr>`).join('');
+}
+function openProdutoModal(p=null){
+  produtoEditId=p?p.id:null;
+  document.getElementById('modalProdutoTitle').textContent=p?'Editar Produto':'Novo Produto';
+  document.getElementById('pNome').value=p?.nome||'';document.getElementById('pTempo').value=p?.tempo||'';
+  openModal('modalProduto');
+}
+function saveProduto(){
+  const nome=document.getElementById('pNome').value.trim(),tempo=+document.getElementById('pTempo').value;
+  if(!nome||!tempo){toast('Preencha todos os campos.','error');return}
+  if(produtoEditId){const i=DB.produtos.findIndex(p=>p.id===produtoEditId);DB.produtos[i]={...DB.produtos[i],nome,tempo};toast('Produto atualizado!','success')}
+  else{DB.produtos.push({id:nextId(DB.produtos),nome,tempo});toast('Produto adicionado!','success')}
+  save('produtos');closeModal('modalProduto');renderProdutos();
+}
+function editProduto(id){const p=DB.produtos.find(x=>x.id===id);if(p)openProdutoModal(p)}
+function delProduto(id){if(!confirm('Excluir?'))return;DB.produtos=DB.produtos.filter(p=>p.id!==id);save('produtos');renderProdutos();toast('Removido.','info')}
+
+// ─────────────────────────────────────────────
+// CIDADES
+// ─────────────────────────────────────────────
+let cidadeEditId=null;
+function renderCidades(){
+  const search=document.getElementById('cidadeSearch')?.value.toLowerCase()||'';
+  const arr=DB.cidades.filter(c=>!search||c.nome.toLowerCase().includes(search)).sort((a,b)=>a.nome.localeCompare(b.nome));
+  const tbody=document.getElementById('cidadeTableBody');if(!tbody)return;
+  tbody.innerHTML=arr.length?arr.map((c,i)=>`<tr><td class="text-mono">${i+1}</td><td><strong>${c.nome}</strong></td><td><div class="action-btns"><button class="btn-sm btn-edit" onclick="editCidade(${c.id})">Editar</button><button class="btn-sm btn-del" onclick="delCidade(${c.id})">Excluir</button></div></td></tr>`).join(''):`<tr><td colspan="3" class="empty-state">Nenhuma cidade.</td></tr>`;
+}
+function openCidadeModal(c=null){
+  cidadeEditId=c?c.id:null;
+  document.getElementById('modalCidadeTitle').textContent=c?'Editar Cidade':'Nova Cidade';
+  document.getElementById('cNome').value=c?.nome||'';openModal('modalCidade');
+}
+function saveCidade(){
+  const nome=document.getElementById('cNome').value.trim();if(!nome){toast('Informe o nome.','error');return}
+  if(cidadeEditId){const i=DB.cidades.findIndex(c=>c.id===cidadeEditId);DB.cidades[i].nome=nome;toast('Atualizada!','success')}
+  else{DB.cidades.push({id:nextId(DB.cidades),nome});toast('Cidade adicionada!','success')}
+  save('cidades');closeModal('modalCidade');renderCidades();
+}
+function editCidade(id){const c=DB.cidades.find(x=>x.id===id);if(c)openCidadeModal(c)}
+function delCidade(id){if(!confirm('Excluir cidade e bairros?'))return;DB.cidades=DB.cidades.filter(c=>c.id!==id);DB.bairros=DB.bairros.filter(b=>b.cidadeId!==id);save('cidades');save('bairros');renderCidades();toast('Removida.','info')}
+
+// ─────────────────────────────────────────────
+// BAIRROS
+// ─────────────────────────────────────────────
+let bairroEditId=null;
+function renderBairros(){
+  const cidadeId=document.getElementById('bairroFiltroCidade')?.value||'';
+  const grupo=document.getElementById('bairroFiltroGrupo')?.value||'';
+  const sel=document.getElementById('bairroFiltroCidade');
+  if(sel){const cur=sel.value;sel.innerHTML='<option value="">Todas as cidades</option>'+DB.cidades.map(c=>`<option value="${c.id}"${String(c.id)===cur?' selected':''}>${c.nome}</option>`).join('')}
+  const arr=DB.bairros.filter(b=>(!cidadeId||String(b.cidadeId)===cidadeId)&&(!grupo||b.grupo===grupo)).sort((a,b)=>a.nome.localeCompare(b.nome));
+  const tbody=document.getElementById('bairroTableBody');if(!tbody)return;
+  tbody.innerHTML=arr.length?arr.map((b,i)=>{const c=getCidade(b.cidadeId);return`<tr><td class="text-mono">${i+1}</td><td><strong>${b.nome}</strong></td><td>${c.nome||'—'}</td><td><span class="grupo-tag">${b.grupo}</span></td><td class="text-mono">${b.tempoDeslocamento} min</td><td><div class="action-btns"><button class="btn-sm btn-edit" onclick="editBairro(${b.id})">Editar</button><button class="btn-sm btn-del" onclick="delBairro(${b.id})">Excluir</button></div></td></tr>`}).join(''):`<tr><td colspan="6" class="empty-state">Nenhum bairro.</td></tr>`;
+}
+function openBairroModal(b=null){
+  bairroEditId=b?b.id:null;
+  document.getElementById('modalBairroTitle').textContent=b?'Editar Bairro':'Novo Bairro';
+  const sel=document.getElementById('bCidade');
+  sel.innerHTML='<option value="">Selecione</option>'+DB.cidades.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('');
+  if(b){document.getElementById('bNome').value=b.nome;sel.value=b.cidadeId;document.getElementById('bGrupo').value=b.grupo;document.getElementById('bTempo').value=b.tempoDeslocamento}
+  else{document.getElementById('bNome').value='';sel.value='';document.getElementById('bGrupo').value='G1';document.getElementById('bTempo').value=''}
+  openModal('modalBairro');
+}
+function saveBairro(){
+  const nome=document.getElementById('bNome').value.trim(),cidadeId=+document.getElementById('bCidade').value,grupo=document.getElementById('bGrupo').value,tempoDeslocamento=+document.getElementById('bTempo').value;
+  if(!nome||!cidadeId||!tempoDeslocamento){toast('Preencha todos.','error');return}
+  if(bairroEditId){const i=DB.bairros.findIndex(b=>b.id===bairroEditId);DB.bairros[i]={...DB.bairros[i],nome,cidadeId,grupo,tempoDeslocamento};toast('Bairro atualizado!','success')}
+  else{DB.bairros.push({id:nextId(DB.bairros),nome,cidadeId,grupo,tempoDeslocamento});toast('Bairro adicionado!','success')}
+  save('bairros');closeModal('modalBairro');renderBairros();
+}
+function editBairro(id){const b=DB.bairros.find(x=>x.id===id);if(b)openBairroModal(b)}
+function delBairro(id){if(!confirm('Excluir?'))return;DB.bairros=DB.bairros.filter(b=>b.id!==id);save('bairros');renderBairros();toast('Removido.','info')}
+
+// ─────────────────────────────────────────────
+// CAMINHONEIROS
+// ─────────────────────────────────────────────
+let caminhoEditId=null,tempIndisponi=[];
+function renderCaminhoneiros(){
+  const grupo=document.getElementById('caminhoFiltroGrupo')?.value||'';
+  const turnoF=document.getElementById('caminhoFiltroTurno')?.value||'';
+  const arr=DB.caminhoneiros.filter(c=>(!grupo||c.grupos?.includes(grupo))&&(!turnoF||c.turno===turnoF));
+  const tbody=document.getElementById('caminhoTableBody');if(!tbody)return;
+  tbody.innerHTML=arr.length?arr.map((c,i)=>{
+    const gs=(c.grupos||[]).map(g=>`<span class="grupo-tag" style="margin:2px">${g}</span>`).join('');
+    const n=(c.indisponibilidades||[]).length;
+    return`<tr><td class="text-mono">${i+1}</td><td><strong>${c.nome}</strong></td><td>${turnoTag(c.turno)}</td><td>${gs||'—'}</td><td class="text-mono">${c.turno==='tarde'?'—':c.capManha||200} min</td><td class="text-mono">${c.turno==='manha'?'—':c.capTarde||250} min</td><td>${n>0?`<span class="badge badge-red">${n}</span>`:'<span class="badge badge-green">0</span>'}</td><td><div class="action-btns"><button class="btn-sm btn-edit" onclick="editCaminhoneiro(${c.id})">Editar</button><button class="btn-sm btn-del" onclick="delCaminhoneiro(${c.id})">Excluir</button></div></td></tr>`;
+  }).join(''):`<tr><td colspan="8" class="empty-state">Nenhum caminhoneiro.</td></tr>`;
+}
+function openCaminhoModal(cam=null){
+  caminhoEditId=cam?cam.id:null;tempIndisponi=cam?[...(cam.indisponibilidades||[])]:[];
+  document.getElementById('modalCaminhoTitle').textContent=cam?'Editar Caminhoneiro':'Novo Caminhoneiro';
+  document.getElementById('camNome').value=cam?.nome||'';
+  document.getElementById('camTurno').value=cam?.turno||'dia_todo';
+  document.getElementById('camCapManha').value=cam?.capManha??200;
+  document.getElementById('camCapTarde').value=cam?.capTarde??250;
+  document.querySelectorAll('.camGrupo').forEach(cb=>{cb.checked=cam?.grupos?.includes(cb.value)||false});
+  document.getElementById('camIndisponData').value='';renderIndisponiList();openModal('modalCaminhoneiro');
+}
+function renderIndisponiList(){document.getElementById('camIndisponiList').innerHTML=tempIndisponi.map(d=>`<span class="indisponi-tag">${formatDate(d)}<button onclick="removeIndisponi('${d}')">×</button></span>`).join('')||'<span class="text-muted text-sm">Nenhuma</span>'}
+function removeIndisponi(d){tempIndisponi=tempIndisponi.filter(x=>x!==d);renderIndisponiList()}
+function saveCaminhoneiro(){
+  const nome=document.getElementById('camNome').value.trim(),turno=document.getElementById('camTurno').value,capManha=+document.getElementById('camCapManha').value||200,capTarde=+document.getElementById('camCapTarde').value||250,grupos=[...document.querySelectorAll('.camGrupo:checked')].map(cb=>cb.value);
+  if(!nome){toast('Informe o nome.','error');return}
+  const obj={nome,turno,capManha,capTarde,grupos,indisponibilidades:tempIndisponi};
+  if(caminhoEditId){const i=DB.caminhoneiros.findIndex(c=>c.id===caminhoEditId);DB.caminhoneiros[i]={...DB.caminhoneiros[i],...obj};toast('Atualizado!','success')}
+  else{DB.caminhoneiros.push({id:nextId(DB.caminhoneiros),...obj});toast('Caminhoneiro adicionado!','success')}
+  save('caminhoneiros');closeModal('modalCaminhoneiro');renderCaminhoneiros();
+}
+function editCaminhoneiro(id){const c=DB.caminhoneiros.find(x=>x.id===id);if(c)openCaminhoModal(c)}
+function delCaminhoneiro(id){if(!confirm('Excluir?'))return;DB.caminhoneiros=DB.caminhoneiros.filter(c=>c.id!==id);save('caminhoneiros');renderCaminhoneiros();toast('Removido.','info')}
+
+// ─────────────────────────────────────────────
+// FERIADOS
+// ─────────────────────────────────────────────
+function renderFeriadoList(){
+  const list=document.getElementById('feriadoList');
+  list.innerHTML=DB.feriados.length?DB.feriados.map(f=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border)"><span class="text-mono" style="font-size:13px">${formatDate(f.data)}</span><span style="font-size:13px;color:var(--text-secondary)">${f.descricao||'—'}</span><button class="btn-sm btn-del" onclick="delFeriado('${f.data}')">Excluir</button></div>`).join(''):'<span class="text-muted text-sm">Nenhum feriado.</span>';
+}
+function saveFeriado(){
+  const data=document.getElementById('feriadoData').value,descricao=document.getElementById('feriadoDesc').value.trim();
+  if(!data){toast('Selecione data.','error');return}
+  if(DB.feriados.find(f=>f.data===data)){toast('Já cadastrado.','error');return}
+  DB.feriados.push({data,descricao});save('feriados');
+  document.getElementById('feriadoData').value='';document.getElementById('feriadoDesc').value='';
+  renderFeriadoList();renderCalendar();toast('Feriado adicionado!','success');
+}
+function delFeriado(data){DB.feriados=DB.feriados.filter(f=>f.data!==data);save('feriados');renderFeriadoList();renderCalendar();toast('Removido.','info')}
+
+// ─────────────────────────────────────────────
+// DASHBOARD
+// ─────────────────────────────────────────────
+let charts={};
+function renderDashboard(){
+  const periodo=document.getElementById('dashPeriodo')?.value||'mes';
+  const{start,end}=getPeriodRange(periodo);
+  const vendas=DB.vendas.filter(v=>v.dataEntrega&&v.dataEntrega>=start&&v.dataEntrega<=end);
+  document.getElementById('kpiTotalVendas').textContent=vendas.length;
+  document.getElementById('kpiAgendadas').textContent=vendas.filter(v=>v.status==='agendado').length;
+  document.getElementById('kpiConcluidas').textContent=vendas.filter(v=>v.status==='concluido').length;
+  const dias=getDiasNoRange(start,end);
+  document.getElementById('kpiDiasLotados').textContent=dias.filter(d=>getDayStatus(d)==='cheio').length;
+  document.getElementById('kpiDiasDisponiveis').textContent=dias.filter(d=>getDayStatus(d)==='livre').length;
+  renderCharts(vendas);renderDashAgendaSemana();renderDashProximas();
+}
+function getPeriodRange(p){
+  const n=new Date(),t=isoDate(n);
+  if(p==='hoje')return{start:t,end:t};
+  if(p==='semana'){const d=new Date(n);d.setDate(d.getDate()-d.getDay());const s=isoDate(d);d.setDate(d.getDate()+6);return{start:s,end:isoDate(d)}}
+  if(p==='mes'){const y=n.getFullYear(),m=n.getMonth();return{start:`${y}-${String(m+1).padStart(2,'0')}-01`,end:isoDate(new Date(y,m+1,0))}}
+  const s=document.getElementById('dashDataInicio')?.value||t,e=document.getElementById('dashDataFim')?.value||t;return{start:s,end:e};
+}
+function getDiasNoRange(start,end){
+  const dias=[];let d=new Date(start+'T12:00:00');const ed=new Date(end+'T12:00:00');
+  while(d<=ed){dias.push(isoDate(d));d.setDate(d.getDate()+1)}return dias;
+}
+function getChartTextColor(){return temaAtual==='light'?'#5a6080':'#8b8fa8'}
+function getChartGridColor(){return temaAtual==='light'?'rgba(0,0,0,.06)':'rgba(255,255,255,.04)'}
+function renderCharts(vendas){
+  const byDia={};vendas.forEach(v=>{byDia[v.dataEntrega]=(byDia[v.dataEntrega]||0)+1});
+  const dL=Object.keys(byDia).sort().slice(-14),dV=dL.map(d=>byDia[d]);
+  destroyChart('chartDia');
+  const c1=document.getElementById('chartDia')?.getContext('2d');
+  if(c1)charts.chartDia=new Chart(c1,{type:'bar',data:{labels:dL.map(formatDate),datasets:[{data:dV,backgroundColor:'rgba(79,125,240,.7)',borderRadius:4,borderSkipped:false}]},options:cOpts()});
+
+  const byCid={};vendas.forEach(v=>{const n=getCidade(v.cidadeId).nome||'?';byCid[n]=(byCid[n]||0)+1});
+  destroyChart('chartCidade');
+  const c2=document.getElementById('chartCidade')?.getContext('2d');
+  if(c2)charts.chartCidade=new Chart(c2,{type:'doughnut',data:{labels:Object.keys(byCid),datasets:[{data:Object.values(byCid),backgroundColor:['rgba(79,125,240,.8)','rgba(52,211,153,.8)','rgba(245,158,11,.8)','rgba(248,113,113,.8)','rgba(167,139,250,.8)']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:getChartTextColor(),font:{family:'DM Sans'}}}}}});
+
+  const byCam={};DB.caminhoneiros.forEach(c=>{byCam[c.nome]=0});vendas.forEach(v=>{const c=getCaminhoneiro(v.caminhoneiroId);if(c.nome)byCam[c.nome]=(byCam[c.nome]||0)+1});
+  destroyChart('chartCaminhoneiro');
+  const c3=document.getElementById('chartCaminhoneiro')?.getContext('2d');
+  if(c3)charts.chartCaminhoneiro=new Chart(c3,{type:'bar',data:{labels:Object.keys(byCam),datasets:[{data:Object.values(byCam),backgroundColor:'rgba(52,211,153,.7)',borderRadius:4,borderSkipped:false}]},options:cOpts()});
+
+  const byP={};vendas.forEach(v=>{(v.produtosQtd||[]).forEach(pq=>{const p=getProduto(pq.id);if(p.nome)byP[p.nome]=(byP[p.nome]||[]).concat(p.tempo)})});
+  const tL=Object.keys(byP),tV=tL.map(k=>Math.round(byP[k].reduce((a,b)=>a+b,0)/byP[k].length));
+  destroyChart('chartTempo');
+  const c4=document.getElementById('chartTempo')?.getContext('2d');
+  if(c4)charts.chartTempo=new Chart(c4,{type:'bar',data:{labels:tL,datasets:[{data:tV,backgroundColor:'rgba(245,158,11,.7)',borderRadius:4,borderSkipped:false}]},options:cOpts('min')});
+}
+function destroyChart(id){if(charts[id]){charts[id].destroy();delete charts[id]}}
+function cOpts(yLabel=''){
+  const tc=getChartTextColor(),gc=getChartGridColor();
+  return{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc,font:{family:'DM Sans',size:11}},grid:{color:gc}},y:{ticks:{color:tc,font:{family:'DM Sans',size:11}},grid:{color:gc},title:{display:!!yLabel,text:yLabel,color:tc}}}};
+}
+function renderDashAgendaSemana(){
+  const cont=document.getElementById('dashAgendaSemana');if(!cont)return;
+  const n=new Date(),days=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  cont.innerHTML=Array.from({length:7},(_,i)=>{const d=new Date(n);d.setDate(d.getDate()+i);const dStr=isoDate(d),st=getDayStatus(dStr),q=DB.vendas.filter(v=>v.dataEntrega===dStr).length;const b=st==='bloqueado'?'<span class="badge badge-red">Bloqueado</span>':st==='cheio'?'<span class="badge badge-amber">Lotado</span>':`<span class="badge badge-green">${q} entrega${q!==1?'s':''}</span>`;return`<div class="agenda-week-item"><span style="font-size:12px;color:var(--text-secondary)">${days[d.getDay()]} ${formatDate(dStr)}</span>${b}</div>`}).join('');
+}
+function renderDashProximas(){
+  const cont=document.getElementById('dashProximas');if(!cont)return;
+  const today=isoDate(new Date());
+  const px=DB.vendas.filter(v=>v.dataEntrega>=today&&v.status!=='concluido').sort((a,b)=>a.dataEntrega.localeCompare(b.dataEntrega)).slice(0,8);
+  cont.innerHTML=px.length?px.map(v=>{const c=getCidade(v.cidadeId),cam=getCaminhoneiro(v.caminhoneiroId);return`<div class="prox-entrega-item"><div class="prox-avatar">${(v.cliente||'?')[0].toUpperCase()}</div><div style="flex:1"><div style="font-size:13px;font-weight:600">${v.cliente}${v.forca?' ⚡':''}</div><div style="font-size:12px;color:var(--text-secondary)">${c.nome||'—'} · ${formatDate(v.dataEntrega)} · ${cam.nome||'—'}</div></div>${nomeBadge(v.status)}</div>`}).join(''):'<p class="empty-state">Sem próximas entregas.</p>';
+}
+
+// ─────────────────────────────────────────────
+// BUSCA GLOBAL
+// ─────────────────────────────────────────────
+function doGlobalSearch(){
+  const q=document.getElementById('globalSearchInput')?.value.toLowerCase().trim()||'';
+  const cont=document.getElementById('globalSearchResults');if(!q||!cont){if(cont)cont.innerHTML='';return}
+  const res={Vendas:DB.vendas.filter(v=>[v.cliente,getCidade(v.cidadeId).nome,getBairro(v.bairroId).nome,getCaminhoneiro(v.caminhoneiroId).nome].some(x=>x?.toLowerCase().includes(q))),Produtos:DB.produtos.filter(p=>p.nome.toLowerCase().includes(q)),Cidades:DB.cidades.filter(c=>c.nome.toLowerCase().includes(q)),Bairros:DB.bairros.filter(b=>b.nome.toLowerCase().includes(q)),Caminhoneiros:DB.caminhoneiros.filter(c=>c.nome.toLowerCase().includes(q))};
+  const tabMap={Vendas:'vendas',Produtos:'produtos',Cidades:'cidades',Bairros:'bairros',Caminhoneiros:'caminhoneiros'};
+  let html='';
+  Object.entries(res).forEach(([key,arr])=>{if(!arr.length)return;html+=`<div class="search-result-group"><div class="search-result-group-title">${key} (${arr.length})</div>`;arr.slice(0,5).forEach(item=>{let label=item.nome||item.cliente||item.id;if(key==='Vendas')label=`${item.cliente} — ${formatDate(item.dataEntrega)} — ${getCidade(item.cidadeId).nome||''}`;if(key==='Bairros')label=`${item.nome} (${getCidade(item.cidadeId).nome} · ${item.grupo})`;html+=`<div class="search-result-item" onclick="closeModal('modalGlobalSearch');showTab('${tabMap[key]}')">${label}</div>`});html+='</div>'});
+  cont.innerHTML=html||'<p class="empty-state">Nenhum resultado.</p>';
+}
+
+// ─────────────────────────────────────────────
+// EXPORT
+// ─────────────────────────────────────────────
+function handleExport(){
+  const tab=document.querySelector('.nav-item.active')?.dataset.tab;
+  const map={
+    vendas:()=>DB.vendas.map(v=>({ID:v.id,Cliente:v.cliente,Cidade:getCidade(v.cidadeId).nome||'',Bairro:getBairro(v.bairroId).nome||'',Produtos:resumoProdutos(v),Turno:v.turno,Caminhoneiro:getCaminhoneiro(v.caminhoneiroId).nome||'',DataEntrega:v.dataEntrega,Status:v.status,Forcado:v.forca?'Sim':'Não'})),
+    produtos:()=>DB.produtos.map(p=>({ID:p.id,Nome:p.nome,Tempo:p.tempo})),
+    cidades:()=>DB.cidades.map(c=>({ID:c.id,Nome:c.nome})),
+    bairros:()=>DB.bairros.map(b=>({ID:b.id,Nome:b.nome,Cidade:getCidade(b.cidadeId).nome,Grupo:b.grupo,Deslocamento:b.tempoDeslocamento})),
+    caminhoneiros:()=>DB.caminhoneiros.map(c=>({ID:c.id,Nome:c.nome,Turno:c.turno,CapManha:c.capManha,CapTarde:c.capTarde,Grupos:(c.grupos||[]).join(',')})),
+  };
+  const fn=map[tab];
+  if(fn)exportCSV(fn(),`movelrota_${tab}_${Date.now()}.csv`);
+  else toast('Exportação indisponível nesta aba.','info');
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  seedDemo();
+  initCalendar();
+  aplicarTema(temaAtual);
+
+  const overlay=document.createElement('div');overlay.id='sidebarOverlay';overlay.className='sidebar-overlay';document.body.appendChild(overlay);
+
+  // Tema
+  document.getElementById('btnTheme')?.addEventListener('click',()=>aplicarTema(temaAtual==='dark'?'light':'dark'));
+
+  // Tabs
+  document.querySelectorAll('.nav-item').forEach(btn=>btn.addEventListener('click',()=>showTab(btn.dataset.tab)));
+
+  // Sidebar mobile
+  document.getElementById('sidebarToggle')?.addEventListener('click',()=>{document.getElementById('sidebar').classList.toggle('open');overlay.classList.toggle('open')});
+  overlay.addEventListener('click',closeSidebar);
+
+  // Modal close
+  document.querySelectorAll('[data-close]').forEach(btn=>btn.addEventListener('click',()=>closeModal(btn.dataset.close)));
+  document.querySelectorAll('.modal-overlay').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)closeModal(el.id)}));
+
+  // ── Vendas ──
+  document.getElementById('btnNovaVenda')?.addEventListener('click',()=>openVendaModal());
+  document.getElementById('btnSalvarVenda')?.addEventListener('click',saveVenda);
+  document.getElementById('vCidade')?.addEventListener('change',function(){populateVBairros(this.value);renderSuggestedDates()});
+  document.getElementById('vBairro')?.addEventListener('change',()=>{atualizarTempoInfo();renderSuggestedDates()});
+  document.getElementById('vTurno')?.addEventListener('change',renderSuggestedDates);
+  document.getElementById('vForcaEntrega')?.addEventListener('change',renderSuggestedDates);
+  document.getElementById('vDataCustom')?.addEventListener('change',()=>{selectedSuggestao=null;document.getElementById('vAlocacaoInfo').style.display='none'});
+  ['vendaSearch','vendaFiltroStatus','vendaFiltroPeriodo','vendaFiltroData','vendaFiltroCidade'].forEach(id=>{document.getElementById(id)?.addEventListener('input',renderVendas);document.getElementById(id)?.addEventListener('change',renderVendas)});
+
+  // ── Agenda ──
+  document.getElementById('calPrev')?.addEventListener('click',()=>{calMonth--;if(calMonth<0){calMonth=11;calYear--}renderCalendar()});
+  document.getElementById('calNext')?.addEventListener('click',()=>{calMonth++;if(calMonth>11){calMonth=0;calYear++}renderCalendar()});
+  document.getElementById('btnFeriado')?.addEventListener('click',()=>{renderFeriadoList();openModal('modalFeriado')});
+  document.getElementById('btnSalvarFeriado')?.addEventListener('click',saveFeriado);
+  document.getElementById('agendaFiltroCaminhoneiro')?.addEventListener('change',()=>{if(selectedCalDay)renderDriversPanel(selectedCalDay)});
+  document.getElementById('agendaSearchCidade')?.addEventListener('input',()=>{if(selectedCalDay)renderDriversPanel(selectedCalDay)});
+
+  // ── Produtos ──
+  document.getElementById('btnNovoProduto')?.addEventListener('click',()=>openProdutoModal());
+  document.getElementById('btnSalvarProduto')?.addEventListener('click',saveProduto);
+  document.getElementById('produtoSearch')?.addEventListener('input',renderProdutos);
+  document.getElementById('produtoOrdem')?.addEventListener('change',renderProdutos);
+
+  // ── Cidades ──
+  document.getElementById('btnNovaCidade')?.addEventListener('click',()=>openCidadeModal());
+  document.getElementById('btnSalvarCidade')?.addEventListener('click',saveCidade);
+  document.getElementById('cidadeSearch')?.addEventListener('input',renderCidades);
+
+  // ── Bairros ──
+  document.getElementById('btnNovoBairro')?.addEventListener('click',()=>openBairroModal());
+  document.getElementById('btnSalvarBairro')?.addEventListener('click',saveBairro);
+  document.getElementById('bairroFiltroCidade')?.addEventListener('change',renderBairros);
+  document.getElementById('bairroFiltroGrupo')?.addEventListener('change',renderBairros);
+
+  // ── Caminhoneiros ──
+  document.getElementById('btnNovoCaminhoneiro')?.addEventListener('click',()=>openCaminhoModal());
+  document.getElementById('btnSalvarCaminhoneiro')?.addEventListener('click',saveCaminhoneiro);
+  document.getElementById('caminhoFiltroGrupo')?.addEventListener('change',renderCaminhoneiros);
+  document.getElementById('caminhoFiltroTurno')?.addEventListener('change',renderCaminhoneiros);
+  document.getElementById('btnAddIndisponi')?.addEventListener('click',()=>{const d=document.getElementById('camIndisponData').value;if(!d)return;if(!tempIndisponi.includes(d)){tempIndisponi.push(d);renderIndisponiList()}document.getElementById('camIndisponData').value=''});
+
+  // ── Dashboard ──
+  document.getElementById('dashPeriodo')?.addEventListener('change',function(){const cr=document.getElementById('dashCustomRange');if(cr)cr.style.display=this.value==='custom'?'flex':'none';renderDashboard()});
+  document.getElementById('dashDataInicio')?.addEventListener('change',renderDashboard);
+  document.getElementById('dashDataFim')?.addEventListener('change',renderDashboard);
+
+  // ── Busca Global ──
+  document.getElementById('btnGlobalSearch')?.addEventListener('click',()=>{openModal('modalGlobalSearch');setTimeout(()=>document.getElementById('globalSearchInput')?.focus(),100)});
+  document.getElementById('globalSearchInput')?.addEventListener('input',doGlobalSearch);
+
+  // ── Export ──
+  document.getElementById('btnExport')?.addEventListener('click',handleExport);
+
+  showTab('vendas');
+});
+</script>
+</body>
+</html>
